@@ -56,8 +56,11 @@ JUDGE_GROUP = 'eval_sweep_completion_judge'
 ROLES = {
     'simulator': 'the simulated user (eval/conftest.yml simulation.llm)',
     'eval_judge': 'the eval judge that scores criteria and metrics (eval/conftest.yml evaluation.llm)',
-    'completion_judge': "Mantle's completion check on complete_when.criteria (agent.yml completion_judge)",
 }
+# completion_judge is not a role here: rasa-pro 3.22 judges skill completion with the orchestrator's model and
+# ignores agent.yml completion_judge, and rasa-pro 3.23.0 removed the completion judge.
+NO_COMPLETION_JUDGE = ("models.completion_judge has no effect on this project's rasa-pro: the completion judge uses "
+                       "the assistant's model (3.22) or no longer exists (3.23). Remove it.")
 CONFTEST_SECTIONS = {'simulator': 'simulation', 'eval_judge': 'evaluation'}
 # Keys of a configuration that are not model settings.
 META_KEYS = {'id', 'name', 'cost_hint'}
@@ -311,7 +314,10 @@ async def _evaluate(env, scenarios, experiment, port, errlog):
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
     command, args = mcp_command()
-    params = StdioServerParameters(command=command, args=args, env=env, cwd=str(PROJECT))
+    # The server's stdout carries JSON-RPC only. LiteLLM writes its records below WARNING to stdout,
+    # which the MCP client logs as "Failed to parse JSONRPC message". Warnings and errors go to stderr.
+    server_env = dict(env, LITELLM_LOG=env.get('LITELLM_LOG') or 'WARNING')
+    params = StdioServerParameters(command=command, args=args, env=server_env, cwd=str(PROJECT))
     async with stdio_client(params, errlog=errlog) as (read, write):
         async with ClientSession(read, write) as session:
             await session.initialize()
@@ -427,6 +433,8 @@ def load_settings(path):
             raise SystemExit(f"{path}: configuration {c['id']} has no model")
     models = settings.get('models') or {}
     for role, entry in models.items():
+        if role == 'completion_judge':
+            raise SystemExit(f'{path}: {NO_COMPLETION_JUDGE}')
         if role not in ROLES:
             raise SystemExit(f"{path}: models.{role} is not one of {', '.join(ROLES)}")
         if not isinstance(entry, dict) or not entry.get('provider') or not entry.get('model'):

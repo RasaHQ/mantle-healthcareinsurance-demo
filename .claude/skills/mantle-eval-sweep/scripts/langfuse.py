@@ -13,6 +13,11 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import datetime
+
+# The root observation of one agent turn on Langfuse v4. Its name depends on the rasa-pro version:
+# rasa.message_processing (3.22), Agent.handle_message (the version this client was first written for).
+TURN_ROOT_NAMES = ('rasa.message_processing', 'Agent.handle_message')
 
 
 class Langfuse:
@@ -77,9 +82,10 @@ class Langfuse:
         """Turns and model calls between frm and to (ISO times) for the given session ids."""
         sessions = set(sessions)
         if self.v4:
-            roots = self._cursor(dict(fromStartTime=frm, toStartTime=to, name='Agent.handle_message', fields='core,basic,metadata'))
-            turns = [dict(id=r['traceId'], sessionId=(r.get('metadata') or {}).get('attributes.sender_id'),
-                          timestamp=r['startTime'], latency=r['latency']) for r in roots]
+            roots = [r for name in TURN_ROOT_NAMES
+                     for r in self._cursor(dict(fromStartTime=frm, toStartTime=to, name=name, fields='core,basic,metadata'))]
+            turns = [dict(id=r['traceId'], sessionId=_session_id(r), timestamp=r['startTime'], latency=_latency(r))
+                     for r in roots]
             turns = [t for t in turns if t['sessionId'] in sessions]
             ids = {t['id'] for t in turns}
             raw = self._cursor(dict(fromStartTime=frm, toStartTime=to, type='GENERATION', fields='core,basic,usage,model,metadata,io'))
@@ -114,6 +120,22 @@ class Langfuse:
                         return t['prices']
                 return {k: v.get('price') for k, v in (m.get('prices') or {}).items()}
         return {}
+
+
+def _session_id(root):
+    """The conversation id of a v4 turn root: Langfuse's sessionId, else the sender id in the metadata."""
+    metadata = root.get('metadata') or {}
+    return root.get('sessionId') or metadata.get('sender_id') or metadata.get('attributes.sender_id')
+
+
+def _latency(root):
+    """Seconds from start to end. v4 observations carry startTime and endTime, but no latency field."""
+    if root.get('latency') is not None:
+        return root['latency']
+    if not root.get('endTime'):
+        return 0
+    start, end = (datetime.fromisoformat(root[k].replace('Z', '+00:00')) for k in ('startTime', 'endTime'))
+    return (end - start).total_seconds()
 
 
 def _as_list(out):

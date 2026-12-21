@@ -28,7 +28,8 @@ Linux.
    pip install -r requirements.txt
    ```
 
-   `requirements.txt` pins `rasa-pro==3.22.0.dev3`, a pre-release.
+   `requirements.txt` pins `rasa-pro[monitoring]==3.22.0.dev3`, a pre-release. The `monitoring`
+   extra installs the `langfuse` package, which sends traces to Langfuse.
 
 2. Copy `.env.example` to `.env`, fill in `RASA_LICENSE` and `OPENAI_API_KEY`, then load the file:
 
