@@ -1,5 +1,8 @@
-# Local tooling and secrets
-.claude/
+# Local tooling and secrets. Of .claude/, only the repo skill mantle-eval-sweep is tracked.
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/mantle-eval-sweep/
 .mcp.json
 .env
 .venv/

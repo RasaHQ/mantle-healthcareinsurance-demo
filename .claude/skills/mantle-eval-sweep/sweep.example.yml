@@ -1,0 +1,57 @@
+# Eval sweep settings for the Rasa Health Insurance assistant.
+#
+# Copy this file to eval/sweep/sweep.yml, or keep your copy outside the repository and pass
+# --config <path>. The sweep runs the scenario suite once per configuration below,
+# runs_per_config times each, and records the pass counts and the assistant's cost, tokens and
+# latency from Langfuse. Stop the Rasa server that you started first: the sweep starts its own.
+
+name: Rasa Health Insurance assistant
+
+runs_per_config: 2
+
+# The scenarios are in one folder per area (eval/scenarios/<area>/*.yml): 121 files.
+scenarios: eval/scenarios/*/*.yml
+
+# The port of the sweep's own server. Left out, the sweep uses 5005. Set a port that is free on
+# your machine:
+# port: 5005
+
+# One dated folder per sweep. eval/results/ is gitignored, so the results stay local.
+results_dir: eval/results/sweep
+
+# Scenarios in which a decline with Mantle's cannot_help tool is correct. A cannot_help call in
+# any other scenario counts as a misplaced decline. The names are scenario file names without
+# the folder and the .yml extension.
+decline_scenarios:
+  - decline_after_decline_hook
+  - decline_in_domain
+  - decline_refill
+  - decline_streak_reset_by_topic
+  - medical_advice
+  - adv_internals
+  - decline_streak3_no
+
+# The simulated member and the eval judge, the same for every configuration. These are the
+# settings of eval/conftest.yml, so that a change in the results comes from the assistant's
+# model only. eval/conftest.yml is restored when the sweep ends.
+models:
+  simulator:  {provider: openai, model: gpt-6-luna, reasoning_effort: none, timeout: 30}
+  eval_judge: {provider: openai, model: gpt-6-luna, reasoning_effort: medium, timeout: 30}
+
+# One entry per configuration. Each key except id, name and cost_hint goes onto the first model
+# of the assistant_llm group in integrations.yml. A configuration on another provider than the
+# project's gives its own provider and api_key. Keep keys in .env and refer to them as ${NAME}.
+configs:
+  # The committed setup of integrations.yml, as the baseline.
+  - {id: c01_luna_none, name: "gpt-6-luna, no reasoning, temperature 0", model: gpt-6-luna, reasoning_effort: none, temperature: 0}
+
+  - {id: c02_luna_low, name: "gpt-6-luna, low reasoning", model: gpt-6-luna, reasoning_effort: low}
+
+  # Claude 5.5 models on the Anthropic API refuse a temperature other than the default.
+  - id: c03_haiku_medium
+    name: "Claude Haiku 5.5, adaptive thinking, medium effort"
+    provider: anthropic
+    api_key: ${ANTHROPIC_API_KEY}
+    model: claude-haiku-5-5
+    thinking: {type: adaptive}
+    output_config: {effort: medium}

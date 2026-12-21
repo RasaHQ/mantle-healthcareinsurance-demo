@@ -3,7 +3,8 @@
     python scripts/leak_scan.py [--terms /path/outside/the/repo/terms.txt]
 
 Generic checks, always on:
-- no tracked file that holds secrets or local tool settings (.env, .mcp.json, .claude/)
+- no tracked file that holds secrets or local tool settings (.env, .mcp.json, .claude/), except the
+  repo skill in .claude/skills/mantle-eval-sweep/
 - no absolute home path (/Users/..., /home/...)
 - no e-mail address outside the reserved example.com domain
 
@@ -27,6 +28,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 FORBIDDEN_FILES = (".env", ".mcp.json")
 FORBIDDEN_DIRS = (".claude/",)
+ALLOWED_DIRS = (".claude/skills/mantle-eval-sweep/",)  # the one tracked repo skill; its files are still scanned
 HOME_PATH = re.compile(r"/(Users|home)/[A-Za-z0-9._-]+")
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})")
 ALLOWED_EMAIL_DOMAINS = ("example.com",)
@@ -61,7 +63,9 @@ def main() -> int:
     findings: list[str] = []
     files = _tracked_files()
     for name in files:
-        if name in FORBIDDEN_FILES or name.endswith(FORBIDDEN_FILES) or name.startswith(FORBIDDEN_DIRS):
+        if name in FORBIDDEN_FILES or name.endswith(FORBIDDEN_FILES) or (
+            name.startswith(FORBIDDEN_DIRS) and not name.startswith(ALLOWED_DIRS)
+        ):
             findings.append(f"{name}: this file must not be in the repository")
 
     patterns = _patterns(args.terms) if args.terms else []
