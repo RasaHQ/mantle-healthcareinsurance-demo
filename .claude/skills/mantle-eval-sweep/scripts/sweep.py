@@ -71,6 +71,10 @@ DEFAULT_RESET_KEYS = ['reasoning_effort', 'thinking', 'output_config', 'temperat
 # configurations that switch provider (say to anthropic) don't strip them from the others.
 CONNECTION_KEYS = {'provider', 'api_key', 'api_base', 'api_version', 'deployment'}
 PUBLISH_SKILL = '/mantle-eval-sweep:publish-sweep'
+# evaluate_agent refuses a call with more scenarios than this: rasa-pro's MAX_SCENARIOS_PER_BATCH
+# (rasa.builder.copilot.mcp_server.constants, 50 in 3.22 and 3.23). Not imported: that import loads
+# rasa's package chain, which can import the langfuse package that this folder's langfuse.py hides.
+MAX_SCENARIOS_PER_BATCH = 50
 
 
 def log(msg):
@@ -321,16 +325,42 @@ async def _evaluate(env, scenarios, experiment, port, errlog):
     async with stdio_client(params, errlog=errlog) as (read, write):
         async with ClientSession(read, write) as session:
             await session.initialize()
-            result = await session.call_tool('evaluate_agent', {
-                'scenario_paths': scenarios, 'experiment_timestamp': experiment, 'run_count': 1,
-                'show_tracker_events': True, 'rasa_server_url': f'http://localhost:{port}'},
-                read_timeout_seconds=dt.timedelta(minutes=30))
-            return json.loads(result.content[0].text)
+            return await _evaluate_batches(session, scenarios, experiment, port)
+
+
+async def _evaluate_batches(session, scenarios, experiment, port):
+    """One evaluate_agent call per batch of at most MAX_SCENARIOS_PER_BATCH scenarios. All batches share the
+    experiment, so the tool writes them into one results folder. Returns the result of all batches together."""
+    success, scenario_results = True, []
+    for start in range(0, len(scenarios), MAX_SCENARIOS_PER_BATCH):
+        reply = await session.call_tool('evaluate_agent', {
+            'scenario_paths': scenarios[start:start + MAX_SCENARIOS_PER_BATCH], 'experiment_timestamp': experiment,
+            'run_count': 1, 'show_tracker_events': True, 'rasa_server_url': f'http://localhost:{port}'},
+            read_timeout_seconds=dt.timedelta(minutes=30))
+        result = json.loads(reply.content[0].text)
+        if result.get('scenario_results') is None:  # nothing ran: a set-up error
+            raise RuntimeError(f"evaluate_agent: {result.get('message')} {result.get('error')}")
+        if not result.get('success'):  # every run of the batch timed out or errored; their run files exist
+            log(f"evaluate_agent: {result.get('error')}")
+            success = False
+        scenario_results += result['scenario_results']
+    return dict(success=success, experiment_timestamp=experiment, scenario_results=scenario_results)
 
 
 def evaluate(env, scenarios, experiment, port, log_path):
     with open(log_path, 'a') as errlog:  # the eval server's own output, kept out of the sweep's
         return asyncio.run(_evaluate(env, scenarios, experiment, port, errlog))
+
+
+def duplicate_stems(paths):
+    """Pairs of scenario paths with the same file stem, case ignored: their results folders would collide."""
+    seen, same = {}, []
+    for p in paths:
+        key = Path(p).stem.casefold()
+        if key in seen:
+            same.append((seen[key], p))
+        seen.setdefault(key, p)
+    return same
 
 
 def read_reports(experiment):
@@ -465,6 +495,9 @@ def main():
     settings['scenario_paths'] = sorted(os.path.relpath(p, PROJECT) for p in glob.glob(str(PROJECT / settings['scenarios'])))
     if not settings['scenario_paths']:
         raise SystemExit(f"No scenarios match {settings['scenarios']} in {PROJECT}.")
+    if same := duplicate_stems(settings['scenario_paths']):
+        raise SystemExit(f'These scenarios have the same file name and would overwrite each other\'s results '
+                         f'(evaluate_agent checks this only inside one batch): {same}. Rename one.')
     n = settings['runs_per_config']
 
     if args.dry_run:
