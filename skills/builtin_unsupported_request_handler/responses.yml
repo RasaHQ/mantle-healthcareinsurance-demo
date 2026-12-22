@@ -1,3 +1,11 @@
 responses:
   utter_suggest_representative:
     - text: "I think a Member Services representative can help you better with this."
+
+  # The two declines that the engine picks with memory.system.decline_type.
+  utter_decline_in_domain_out_of_scope:
+    - text: |-
+        I'm not able to help with that one. I can help with your Rasa Advantage plan: what a service costs, your extra benefits, your drugs, your out-of-pocket costs, finding a doctor, changing your primary care provider, your ID card, claims, prior authorizations, plan changes, appeals and complaints, logging in, and talking to a representative.
+  utter_decline_out_of_domain_out_of_scope:
+    - text: |-
+        I'm not able to help with that one. I can help with your Rasa Advantage plan: what a service costs, your extra benefits, your drugs, your out-of-pocket costs, finding a doctor, changing your primary care provider, your ID card, claims, prior authorizations, plan changes, appeals and complaints, logging in, and talking to a representative.

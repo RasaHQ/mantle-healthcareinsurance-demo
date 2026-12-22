@@ -2,7 +2,7 @@ scenario:
   name: "[res.no_open] Resolution no offers a representative"
 
   setup:
-    initial_slots:
+    initial_memory:
       member_id: "m1001"
       client_surface: "web"
       hours_profile: "always_open"

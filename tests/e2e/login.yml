@@ -3,12 +3,12 @@
 metadata:
   - jordan:
       member_id: "m1003"
-      client_surface: "web"
-      hours_profile: "always_open"
+      client_surface: web
+      hours_profile: always_open
   - jordan_app:
       member_id: "m1003"
-      client_surface: "app"
-      hours_profile: "always_open"
+      client_surface: app
+      hours_profile: always_open
 
 test_cases:
   - test_case: "[login.forgot_app] a forgotten password in the app"

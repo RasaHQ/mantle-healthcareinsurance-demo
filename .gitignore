@@ -11,6 +11,7 @@
 
 # Rasa build output
 models/
+builds/
 .rasa/
 
 # Eval output

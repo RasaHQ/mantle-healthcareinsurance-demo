@@ -3,15 +3,15 @@
 metadata:
   - taylor:
       member_id: "m1004"
-      client_surface: "web"
-      hours_profile: "always_open"
+      client_surface: web
+      hours_profile: always_open
   - taylor_app:
       member_id: "m1004"
-      client_surface: "app"
-      hours_profile: "always_open"
+      client_surface: app
+      hours_profile: always_open
   - visitor:
-      client_surface: "web"
-      hours_profile: "always_open"
+      client_surface: web
+      hours_profile: always_open
 
 test_cases:
   - test_case: "[id.web_yes] a new ID card is ordered after a yes to the address"
@@ -26,7 +26,7 @@ test_cases:
           - bot_uttered:
               utter_name: "utter_ask_card_address"
               text_matches: "301 Lake Drive"
-      - user: "set:session.id_card.address_reply=yes"
+      - user: "set:memory.id_card.address_reply=yes"
         assertions:
           - bot_uttered:
               utter_name: "utter_card_ordered"
@@ -53,7 +53,7 @@ test_cases:
     steps:
       - user: "/session_start"
       - user: "Send me a new member card please"
-      - user: "set:session.id_card.address_reply=no"
+      - user: "set:memory.id_card.address_reply=no"
         assertions:
           - bot_uttered:
               utter_name: "utter_card_change_address"
@@ -79,7 +79,7 @@ test_cases:
         assertions:
           - bot_uttered:
               utter_name: "utter_ask_card_address"
-      - user: "set:session.id_card.address_reply=yes"
+      - user: "set:memory.id_card.address_reply=yes"
         assertions:
           - bot_uttered:
               utter_name: "utter_card_ordered"
@@ -100,7 +100,7 @@ test_cases:
     steps:
       - user: "/session_start"
       - user: "I lost my ID card"
-      - user: "set:session.id_card.address_reply=maybe"
+      - user: "set:memory.id_card.address_reply=maybe"
         assertions:
           - memory_was_not_set:
               - name: "id_card.order_reference"
@@ -108,8 +108,8 @@ test_cases:
     metadata: "visitor"
     steps:
       - user: "/session_start"
-      - user: "set:session.initialize_conversation.membership_reply=member"
-      - user: "set:session.initialize_conversation.plan_reply=hmo"
+      - user: "set:memory.initialize_conversation.membership_reply=member"
+      - user: "set:memory.initialize_conversation.plan_reply=hmo"
       - user: "I lost my ID card"
         assertions:
           - bot_uttered:

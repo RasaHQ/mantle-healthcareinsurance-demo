@@ -2,7 +2,7 @@ scenario:
   name: "[pcp.yes_no] A no at the final confirmation keeps the PCP"
 
   setup:
-    initial_slots:
+    initial_memory:
       member_id: "m1001"
       client_surface: "web"
       hours_profile: "always_open"

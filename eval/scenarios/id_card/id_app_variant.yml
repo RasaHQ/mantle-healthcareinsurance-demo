@@ -2,7 +2,7 @@ scenario:
   name: "[id.app_variant] A lost card in the app"
 
   setup:
-    initial_slots:
+    initial_memory:
       member_id: "m1004"
       client_surface: "app"
       hours_profile: "always_open"

@@ -2,7 +2,7 @@ scenario:
   name: "[handoff.closed.appeal] Outside the hours, an appeal gives the hours"
 
   setup:
-    initial_slots:
+    initial_memory:
       member_id: "m1002"
       client_surface: "web"
       hours_profile: "never_open"

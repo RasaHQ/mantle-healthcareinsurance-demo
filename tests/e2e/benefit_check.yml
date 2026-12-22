@@ -3,15 +3,15 @@
 metadata:
   - alex:
       member_id: "m1001"
-      client_surface: "web"
-      hours_profile: "always_open"
+      client_surface: web
+      hours_profile: always_open
   - sam:
       member_id: "m1002"
-      client_surface: "web"
-      hours_profile: "always_open"
+      client_surface: web
+      hours_profile: always_open
   - visitor:
-      client_surface: "web"
-      hours_profile: "always_open"
+      client_surface: web
+      hours_profile: always_open
 
 test_cases:
   - test_case: "[benefit.hmo_specialist_referral] a specialist on the HMO needs a referral"
@@ -85,8 +85,8 @@ test_cases:
     metadata: "visitor"
     steps:
       - user: "/session_start"
-      - user: "set:session.initialize_conversation.membership_reply=shopper"
-      - user: "set:session.initialize_conversation.plan_reply=not_sure"
+      - user: "set:memory.initialize_conversation.membership_reply=shopper"
+      - user: "set:memory.initialize_conversation.plan_reply=not_sure"
       - user: "What does an MRI cost?"
         assertions:
           - bot_uttered:
@@ -97,8 +97,8 @@ test_cases:
     metadata: "visitor"
     steps:
       - user: "/session_start"
-      - user: "set:session.initialize_conversation.membership_reply=shopper"
-      - user: "set:session.initialize_conversation.plan_reply=hmo"
+      - user: "set:memory.initialize_conversation.membership_reply=shopper"
+      - user: "set:memory.initialize_conversation.plan_reply=hmo"
       - user: "What does an MRI cost?"
         assertions:
           - bot_uttered:

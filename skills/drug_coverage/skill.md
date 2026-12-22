@@ -8,10 +8,6 @@ description: >
   I get my drugs by mail?" or "Why does my insulin cost more?". Not the status of a drug coverage
   request (the prior authorization topic).
 precondition: membership_known
-
-complete_when:
-  criteria:
-    - "The assistant sent a reply that answers the member's question about a drug from the result of check_drug, or about pharmacies from pharmacy_facts, during this skill run."
 ---
 
 Help the member with their prescription drugs. The member's plan comes from their session.

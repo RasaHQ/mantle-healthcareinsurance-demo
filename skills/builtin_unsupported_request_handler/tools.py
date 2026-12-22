@@ -15,5 +15,5 @@ from lib.conversation_events import decline_streak
     )
 )
 async def tally_declines(context: ToolContext = None) -> ToolResult:
-    context.memory.set("decline_streak", decline_streak(context))
+    context.memory.set("builtin_unsupported_request_handler.decline_streak", decline_streak(context))
     return ToolResult()

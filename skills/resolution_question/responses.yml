@@ -3,6 +3,6 @@ responses:
     - text: "Did I answer your question today?"
       buttons:
         - title: "Yes"
-          payload: "set:session.resolution_question.resolved_reply=yes"
+          payload: "set:memory.resolution_question.resolved_reply=yes"
         - title: "No"
-          payload: "set:session.resolution_question.resolved_reply=no"
+          payload: "set:memory.resolution_question.resolved_reply=no"

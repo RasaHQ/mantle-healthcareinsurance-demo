@@ -16,8 +16,13 @@ import urllib.request
 from datetime import datetime
 
 # The root observation of one agent turn on Langfuse v4. Its name depends on the rasa-pro version:
-# rasa.message_processing (3.22), Agent.handle_message (the version this client was first written for).
-TURN_ROOT_NAMES = ('rasa.message_processing', 'Agent.handle_message')
+# rasa.turn (3.23), rasa.message_processing (3.22), Agent.handle_message (the version this client was first
+# written for). rasa-pro 3.23 can send a rasa.turn and a rasa.message_processing root for the same turn, so the
+# reader takes the first name in this order that has roots in the window, and never two names.
+TURN_ROOT_NAMES = ('rasa.turn', 'rasa.message_processing', 'Agent.handle_message')
+# Where a v4 turn root carries the conversation id when Langfuse gives no sessionId.
+SESSION_KEYS = ('langfuse.session.id', 'attributes.langfuse.session.id', 'rasa.conversation.id',
+                'attributes.rasa.conversation.id', 'sender_id', 'attributes.sender_id')
 
 
 class Langfuse:
@@ -82,8 +87,11 @@ class Langfuse:
         """Turns and model calls between frm and to (ISO times) for the given session ids."""
         sessions = set(sessions)
         if self.v4:
-            roots = [r for name in TURN_ROOT_NAMES
-                     for r in self._cursor(dict(fromStartTime=frm, toStartTime=to, name=name, fields='core,basic,metadata'))]
+            roots = []
+            for name in TURN_ROOT_NAMES:
+                roots = self._cursor(dict(fromStartTime=frm, toStartTime=to, name=name, fields='core,basic,metadata'))
+                if roots:
+                    break
             turns = [dict(id=r['traceId'], sessionId=_session_id(r), timestamp=r['startTime'], latency=_latency(r))
                      for r in roots]
             turns = [t for t in turns if t['sessionId'] in sessions]
@@ -123,9 +131,9 @@ class Langfuse:
 
 
 def _session_id(root):
-    """The conversation id of a v4 turn root: Langfuse's sessionId, else the sender id in the metadata."""
+    """The conversation id of a v4 turn root: Langfuse's sessionId, else the first of SESSION_KEYS in the metadata."""
     metadata = root.get('metadata') or {}
-    return root.get('sessionId') or metadata.get('sender_id') or metadata.get('attributes.sender_id')
+    return root.get('sessionId') or next((metadata[k] for k in SESSION_KEYS if metadata.get(k)), None)
 
 
 def _latency(root):

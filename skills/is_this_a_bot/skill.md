@@ -7,12 +7,12 @@ description: The member asks whether they talk to a bot, an AI or a real person.
 steps:
   - id: send_robot
 
-    action: utter_iamabot
+    utter: utter_iamabot
     next: await_member
 
   - id: await_member
 
-    action: action_listen
+    execute_tool: listen
     next: END
 
 :::

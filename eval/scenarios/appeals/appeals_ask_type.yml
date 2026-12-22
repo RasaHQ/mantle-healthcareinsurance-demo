@@ -2,7 +2,7 @@ scenario:
   name: "[appeals.ask_type] An unclear request: appeal or complaint"
 
   setup:
-    initial_slots:
+    initial_memory:
       member_id: "m1001"
       client_surface: "web"
       hours_profile: "always_open"

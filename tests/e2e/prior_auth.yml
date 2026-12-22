@@ -3,23 +3,23 @@
 metadata:
   - alex:
       member_id: "m1001"
-      client_surface: "web"
-      hours_profile: "always_open"
+      client_surface: web
+      hours_profile: always_open
   - sam:
       member_id: "m1002"
-      client_surface: "web"
-      hours_profile: "always_open"
+      client_surface: web
+      hours_profile: always_open
   - jordan:
       member_id: "m1003"
-      client_surface: "web"
-      hours_profile: "always_open"
+      client_surface: web
+      hours_profile: always_open
   - morgan:
       member_id: "m1005"
-      client_surface: "web"
-      hours_profile: "always_open"
+      client_surface: web
+      hours_profile: always_open
   - visitor:
-      client_surface: "web"
-      hours_profile: "always_open"
+      client_surface: web
+      hours_profile: always_open
 
 test_cases:
   - test_case: "[auth.pending_medical] a pending authorization gives the decision date"
@@ -87,8 +87,8 @@ test_cases:
     metadata: "visitor"
     steps:
       - user: "/session_start"
-      - user: "set:session.initialize_conversation.membership_reply=member"
-      - user: "set:session.initialize_conversation.plan_reply=hmo"
+      - user: "set:memory.initialize_conversation.membership_reply=member"
+      - user: "set:memory.initialize_conversation.plan_reply=hmo"
       - user: "Has my MRI been approved?"
         assertions:
           - bot_uttered:

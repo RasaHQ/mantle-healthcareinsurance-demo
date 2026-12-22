@@ -2,7 +2,7 @@ scenario:
   name: "[extras.otc_zero] An OTC balance of $0"
 
   setup:
-    initial_slots:
+    initial_memory:
       member_id: "m1004"
       client_surface: "web"
       hours_profile: "always_open"

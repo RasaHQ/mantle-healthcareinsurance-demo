@@ -9,16 +9,12 @@ description: >
   not prior authorizations (the prior authorization topic).
 precondition: membership_known
 
-complete_when:
-  criteria:
-    - "The assistant sent a reply that answers the member's question about their claims from my_claims, or sent the sign-in text, during this skill run."
-
 # The lookup is block-only. The answer tool is offered only after the lookup ran.
 tool_constraints:
   - load_claims:
-      requires: "session.claim_status.tool_gate_open"
+      requires: "memory.claim_status.tool_gate_open"
   - my_claims:
-      requires: "session.claim_status.claims_loaded"
+      requires: "memory.claim_status.claims_loaded"
 ---
 
 Help the member understand their claims.
@@ -45,7 +41,7 @@ steps:
     set_memory:
       tool_gate_open: false
     next:
-      - if: "session.claim_status.claims_loaded"
+      - if: "memory.claim_status.claims_loaded"
         then: END
 
       - else: send_sign_in
@@ -53,12 +49,12 @@ steps:
   # Not signed in: no claims to look up.
   - id: send_sign_in
 
-    action: utter_sign_in_for_member_data
+    utter: utter_sign_in_for_member_data
     next: await_member
 
   - id: await_member
 
-    action: action_listen
+    execute_tool: listen
     next: END
 
 :::

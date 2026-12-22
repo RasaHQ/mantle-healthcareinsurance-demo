@@ -1,4 +1,4 @@
-# Project memory: `session.project.<entry>`, readable by every skill.
+# Project memory: `memory.project.<entry>`, readable by every skill.
 #
 # Who writes what:
 # - `seed: true` fields come from the metadata of the session-start message, which the channel

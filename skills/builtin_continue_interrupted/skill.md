@@ -1,13 +1,11 @@
 ---
 name: Resume Question
 description: "After a digression - asks whether to resume the interrupted task."
-routing:
-  engine_managed: true
 
 # Block-only tool: the gate is open only while the block runs it.
 tool_constraints:
   - drop_finished_opener:
-      requires: "session.builtin_continue_interrupted.tool_gate_open"
+      requires: "memory.builtin_continue_interrupted.tool_gate_open"
 ---
 
 :::ordered_block id=sequence
@@ -20,8 +18,8 @@ steps:
     noop: true
     next:
       - if: >-
-          session.member_services_handoff.handoff_started or session.project.asked_for_representative
-          or session.thanks_reply.closed_by_member or session.farewell.closed_by_member
+          memory.member_services_handoff.handoff_started or memory.project.asked_for_representative
+          or memory.thanks_reply.closed_by_member or memory.farewell.closed_by_member
         then: discard
 
       - else: unlock_discard

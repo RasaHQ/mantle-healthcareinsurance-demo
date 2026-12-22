@@ -2,7 +2,7 @@ scenario:
   name: "[benefit.ppo_oon] An out-of-network specialist on the PPO costs more"
 
   setup:
-    initial_slots:
+    initial_memory:
       member_id: "m1004"
       client_surface: "web"
       hours_profile: "always_open"

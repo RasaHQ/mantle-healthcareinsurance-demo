@@ -25,6 +25,8 @@ from typing import Any
 
 DEFAULT_URL = "http://localhost:5005"
 FIRST_MESSAGE = "/session_start"
+# The tracker events that the eval tools read.
+EVENT_TYPES = ("user", "bot", "memory_set", "tool_executed")
 
 
 def _post(url: str, payload: Any, timeout: int = 120) -> Any:
@@ -38,6 +40,29 @@ def _post(url: str, payload: Any, timeout: int = 120) -> Any:
 def _get(url: str, timeout: int = 60) -> Any:
     with urllib.request.urlopen(url, timeout=timeout) as response:
         return json.loads(response.read().decode())
+
+
+def read_events(url: str, conversation_id: str) -> list[dict[str, Any]]:
+    """The tracker events of one conversation, each flat: `event` (the type), its fields, `metadata`.
+
+    The server nests the fields of an event under its type, and sends values as JSON text.
+    """
+    tracker = _get(f"{url.rstrip('/')}/conversations/{conversation_id}/tracker?include_events=ALL")
+    return [_flat_event(event) for event in tracker.get("events") or []]
+
+
+def _flat_event(event: dict[str, Any]) -> dict[str, Any]:
+    flat: dict[str, Any] = {"metadata": json.loads(event.get("metadata") or "{}")}
+    kind = next((key for key in EVENT_TYPES if key in event), None)
+    if kind is None:
+        return flat
+    flat["event"] = kind
+    for key, value in event[kind].items():
+        if key.endswith("_json"):
+            flat[key.removesuffix("_json")] = json.loads(value or "null")
+        else:
+            flat[key] = value
+    return flat
 
 
 class Conversation:
@@ -70,7 +95,7 @@ class Conversation:
         return self._send(text)
 
     def events(self) -> list[dict[str, Any]]:
-        return _get(f"{self.url}/conversations/{self.sender}/tracker?include_events=ALL")["events"]
+        return read_events(self.url, self.sender)
 
     def written_memory(self) -> dict[str, Any]:
         """The latest value of every memory key that was written, from the `memory_set` events."""

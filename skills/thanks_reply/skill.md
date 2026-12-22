@@ -10,7 +10,7 @@ steps:
 
     noop: true
     next:
-      - if: "session.project.chat_ended or session.project.handoff_to_agent"
+      - if: "memory.project.chat_ended or memory.project.handoff_to_agent"
         then: END
 
       - else: relock
@@ -26,14 +26,14 @@ steps:
 
     call: resolution_question
     next:
-      - if: "session.resolution_question.resolution_result != 'not_answered'"
+      - if: "memory.resolution_question.resolution_result != 'not_answered'"
         then: send_gratitude
 
       - else: END
 
   - id: send_gratitude
 
-    action: utter_youre_welcome
+    utter: utter_youre_welcome
     next: go_satisfaction
 
   - id: go_satisfaction

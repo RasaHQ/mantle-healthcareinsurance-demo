@@ -22,10 +22,10 @@ TEXTS = AuthoredTexts(Path(__file__).parent)
 async def load_claims(context: ToolContext = None) -> ToolResult:
     found = member_claims(context)
     if found is None:
-        context.memory.set("claims_loaded", False)
+        context.memory.set("claim_status.claims_loaded", False)
         return ToolResult()
-    context.memory.set("claim_records", found)
-    context.memory.set("claims_loaded", True)
+    context.memory.set("claim_status.claim_records", found)
+    context.memory.set("claim_status.claims_loaded", True)
     return ToolResult()
 
 
@@ -37,7 +37,7 @@ async def load_claims(context: ToolContext = None) -> ToolResult:
     )
 )
 async def my_claims(context: ToolContext = None) -> ToolResult:
-    records = context.memory.get("claim_records") or []
+    records = context.memory.get("claim_status.claim_records") or []
     next_steps = {
         status: TEXTS.variant_text(f"utter_claim_next_step_{status}", context)
         for status in sorted({claim["status"] for claim in records})

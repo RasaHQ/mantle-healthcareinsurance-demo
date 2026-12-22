@@ -2,7 +2,7 @@ scenario:
   name: "[csat.unsatisfied] An unsatisfied rating"
 
   setup:
-    initial_slots:
+    initial_memory:
       member_id: "m1003"
       client_surface: "web"
       hours_profile: "always_open"

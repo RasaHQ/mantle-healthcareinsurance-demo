@@ -2,7 +2,7 @@ scenario:
   name: "[pcp.already_pcp] The doctor is already the PCP"
 
   setup:
-    initial_slots:
+    initial_memory:
       member_id: "m1005"
       client_surface: "web"
       hours_profile: "always_open"

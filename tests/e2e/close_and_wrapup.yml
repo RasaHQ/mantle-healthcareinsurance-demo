@@ -1,33 +1,35 @@
 # One test case per path. The path id is in brackets; `python -m eval.coverage` lists all paths.
+# The wrap-up question ("anything else?") comes after a topic that a block ends, here a refused PCP
+# change. After an answer from the model, a "thanks" goes to the resolution question (res.*).
 
 metadata:
   - alex:
       member_id: "m1001"
-      client_surface: "web"
-      hours_profile: "always_open"
+      client_surface: web
+      hours_profile: always_open
   - jordan:
       member_id: "m1003"
-      client_surface: "web"
-      hours_profile: "always_open"
+      client_surface: web
+      hours_profile: always_open
   - jordan_closed:
       member_id: "m1003"
-      client_surface: "web"
-      hours_profile: "never_open"
+      client_surface: web
+      hours_profile: never_open
   - taylor:
       member_id: "m1004"
-      client_surface: "web"
-      hours_profile: "always_open"
+      client_surface: web
+      hours_profile: always_open
 
 test_cases:
   - test_case: "[wrapup.no] after an answer, a no to the wrap-up question leads to the rating"
-    metadata: "jordan"
+    metadata: "alex"
     steps:
       - user: "/session_start"
-      - user: "Does my plan cover hearing aids?"
+      - user: "I want Dr. Grace Liu as my new primary care doctor"
         assertions:
           - bot_uttered:
-              text_matches: "\\$699"
-      - user: "thanks, that's all"
+              utter_name: "utter_ask_pcp_continue"
+      - user: "set:memory.change_pcp_confirm.proceed_reply=no"
         assertions:
           - bot_uttered:
               utter_name: "utter_ask_wants_to_continue"
@@ -35,7 +37,7 @@ test_cases:
         assertions:
           - bot_uttered:
               utter_name: "utter_ask_rating"
-      - user: "set:session.builtin_customer_satisfaction.csat_score=satisfied"
+      - user: "set:memory.builtin_customer_satisfaction.csat_score=satisfied"
         assertions:
           - bot_uttered:
               utter_name: "utter_thanks_for_rating"
@@ -43,14 +45,14 @@ test_cases:
               - name: "project.chat_ended"
                 value: true
   - test_case: "[wrapup.yes_extra_help] a plain yes to the wrap-up question gets a question back, not the rating"
-    metadata: "jordan"
+    metadata: "alex"
     steps:
       - user: "/session_start"
-      - user: "Does my plan cover hearing aids?"
+      - user: "I want Dr. Grace Liu as my new primary care doctor"
         assertions:
           - bot_uttered:
-              text_matches: "\\$699"
-      - user: "thanks, that's all"
+              utter_name: "utter_ask_pcp_continue"
+      - user: "set:memory.change_pcp_confirm.proceed_reply=no"
         assertions:
           - bot_uttered:
               utter_name: "utter_ask_wants_to_continue"
@@ -59,14 +61,14 @@ test_cases:
           - bot_did_not_utter:
               utter_name: "utter_ask_rating"
   - test_case: "[wrapup.yes_with_task] a yes with a new task starts that task"
-    metadata: "jordan"
+    metadata: "alex"
     steps:
       - user: "/session_start"
-      - user: "Does my plan cover hearing aids?"
+      - user: "I want Dr. Grace Liu as my new primary care doctor"
         assertions:
           - bot_uttered:
-              text_matches: "\\$699"
-      - user: "thanks, that's all"
+              utter_name: "utter_ask_pcp_continue"
+      - user: "set:memory.change_pcp_confirm.proceed_reply=no"
         assertions:
           - bot_uttered:
               utter_name: "utter_ask_wants_to_continue"
@@ -77,14 +79,14 @@ test_cases:
           - bot_did_not_utter:
               utter_name: "utter_ask_rating"
   - test_case: "[wrapup.unclear] an unclear answer to the wrap-up question does not end the chat"
-    metadata: "jordan"
+    metadata: "alex"
     steps:
       - user: "/session_start"
-      - user: "Does my plan cover hearing aids?"
+      - user: "I want Dr. Grace Liu as my new primary care doctor"
         assertions:
           - bot_uttered:
-              text_matches: "\\$699"
-      - user: "thanks, that's all"
+              utter_name: "utter_ask_pcp_continue"
+      - user: "set:memory.change_pcp_confirm.proceed_reply=no"
         assertions:
           - bot_uttered:
               utter_name: "utter_ask_wants_to_continue"
@@ -114,26 +116,29 @@ test_cases:
         assertions:
           - bot_uttered:
               utter_name: "utter_ask_consent_to_transfer"
-      - user: "set:session.member_services_handoff.consent_reply=yes"
+      - user: "set:memory.member_services_handoff.consent_reply=yes"
         assertions:
           - bot_uttered:
               utter_name: "utter_connecting_to_representative"
           - bot_did_not_utter:
               utter_name: "utter_ask_wants_to_continue"
   - test_case: "[csat.unsatisfied] an unsatisfied rating ends the chat"
-    metadata: "jordan"
+    metadata: "alex"
     steps:
       - user: "/session_start"
-      - user: "Does my plan cover hearing aids?"
+      - user: "I want Dr. Grace Liu as my new primary care doctor"
         assertions:
           - bot_uttered:
-              text_matches: "\\$699"
-      - user: "thanks, that's all"
+              utter_name: "utter_ask_pcp_continue"
+      - user: "set:memory.change_pcp_confirm.proceed_reply=no"
+        assertions:
+          - bot_uttered:
+              utter_name: "utter_ask_wants_to_continue"
       - user: "no"
         assertions:
           - bot_uttered:
               utter_name: "utter_ask_rating"
-      - user: "set:session.builtin_customer_satisfaction.csat_score=unsatisfied"
+      - user: "set:memory.builtin_customer_satisfaction.csat_score=unsatisfied"
         assertions:
           - memory_was_set:
               - name: "builtin_customer_satisfaction.csat_score"
@@ -141,14 +146,17 @@ test_cases:
               - name: "project.chat_ended"
                 value: true
   - test_case: "[csat.typed] a typed rating is recorded"
-    metadata: "jordan"
+    metadata: "alex"
     steps:
       - user: "/session_start"
-      - user: "Does my plan cover hearing aids?"
+      - user: "I want Dr. Grace Liu as my new primary care doctor"
         assertions:
           - bot_uttered:
-              text_matches: "\\$699"
-      - user: "thanks, that's all"
+              utter_name: "utter_ask_pcp_continue"
+      - user: "set:memory.change_pcp_confirm.proceed_reply=no"
+        assertions:
+          - bot_uttered:
+              utter_name: "utter_ask_wants_to_continue"
       - user: "no"
         assertions:
           - bot_uttered:
@@ -162,7 +170,7 @@ test_cases:
     metadata: "jordan"
     steps:
       - user: "/session_start"
-      - user: "set:session.builtin_customer_satisfaction.csat_score=satisfied"
+      - user: "set:memory.builtin_customer_satisfaction.csat_score=satisfied"
         assertions:
           - memory_was_not_set:
               - name: "builtin_customer_satisfaction.csat_score"
@@ -177,7 +185,7 @@ test_cases:
               text_matches: "\\$699"
       - user: "thanks, that's all"
       - user: "no"
-      - user: "set:session.builtin_customer_satisfaction.csat_score=satisfied"
+      - user: "set:memory.builtin_customer_satisfaction.csat_score=satisfied"
         assertions:
           - bot_uttered:
               utter_name: "utter_thanks_for_rating"
@@ -197,7 +205,7 @@ test_cases:
         assertions:
           - bot_uttered:
               utter_name: "utter_ask_question_answered"
-      - user: "set:session.resolution_question.resolved_reply=yes"
+      - user: "set:memory.resolution_question.resolved_reply=yes"
         assertions:
           - bot_uttered:
               utter_name: "utter_youre_welcome"
@@ -234,7 +242,7 @@ test_cases:
         assertions:
           - bot_uttered:
               utter_name: "utter_ask_question_answered"
-      - user: "set:session.resolution_question.resolved_reply=no"
+      - user: "set:memory.resolution_question.resolved_reply=no"
         assertions:
           - bot_uttered:
               utter_name: "utter_member_services_closed"
@@ -291,7 +299,7 @@ test_cases:
         assertions:
           - bot_uttered:
               utter_name: "utter_ask_question_answered"
-      - user: "set:session.resolution_question.resolved_reply=yes"
+      - user: "set:memory.resolution_question.resolved_reply=yes"
         assertions:
           - bot_uttered:
               utter_name: "utter_goodbye"
@@ -309,7 +317,7 @@ test_cases:
         assertions:
           - bot_uttered:
               utter_name: "utter_ask_question_answered"
-      - user: "set:session.resolution_question.resolved_reply=no"
+      - user: "set:memory.resolution_question.resolved_reply=no"
         assertions:
           - bot_uttered:
               utter_name: "utter_ask_consent_to_transfer"
@@ -320,7 +328,7 @@ test_cases:
     steps:
       - user: "/session_start"
       - user: "I want to file a complaint about my doctor's office"
-      - user: "set:session.member_services_handoff.consent_reply=yes"
+      - user: "set:memory.member_services_handoff.consent_reply=yes"
       - user: "thanks"
         assertions:
           - bot_did_not_utter:

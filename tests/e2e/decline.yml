@@ -3,12 +3,12 @@
 metadata:
   - jordan:
       member_id: "m1003"
-      client_surface: "web"
-      hours_profile: "always_open"
+      client_surface: web
+      hours_profile: always_open
   - jordan_closed:
       member_id: "m1003"
-      client_surface: "web"
-      hours_profile: "never_open"
+      client_surface: web
+      hours_profile: never_open
 
 test_cases:
   - test_case: "[decline.out_of_domain] a question outside the domain gets the decline"
@@ -65,7 +65,7 @@ test_cases:
               utter_name: "utter_suggest_representative"
           - bot_uttered:
               utter_name: "utter_ask_consent_to_transfer"
-      - user: "set:session.member_services_handoff.consent_reply=yes"
+      - user: "set:memory.member_services_handoff.consent_reply=yes"
         assertions:
           - memory_was_set:
               - name: "project.handoff_to_agent"

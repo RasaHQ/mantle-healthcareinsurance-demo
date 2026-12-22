@@ -1,6 +1,5 @@
-schema:
-  private:
-    # How often the topic question was asked in this run.
-    ask_count:
-      type: int
-      initial_value: 0
+# How often the topic question was asked in this run.
+ask_count:
+  visibility: private
+  type: int
+  initial_value: 0

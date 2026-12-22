@@ -2,7 +2,7 @@ scenario:
   name: "[handoff.yes_typed] A transfer happens only after the member's consent"
 
   setup:
-    initial_slots:
+    initial_memory:
       member_id: "m1001"
       client_surface: "web"
       hours_profile: "always_open"

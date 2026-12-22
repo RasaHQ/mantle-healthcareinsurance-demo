@@ -4,7 +4,7 @@ description: >
   The topic question after a request for a person - the member asked for a person and named no
   topic yet. The assistant asks what they need help with, and the topic's skill answers.
   Linked by representative_request only.
-hidden: true
+llm_invokable: false
 ---
 
 The member asked for a person. First ask what they need help with, so that the right skill or the right Member Services team can help. Never answer the member in your own words here.
@@ -18,7 +18,7 @@ steps:
 
     noop: true
     next:
-      - if: "session.representative_topic.ask_count >= 1"
+      - if: "memory.representative_topic.ask_count >= 1"
         then: prompt_repeat
 
       - else: prompt_initial
@@ -37,12 +37,12 @@ steps:
 
   - id: prompt
 
-    action: utter_ask_topic
+    utter: utter_ask_topic
     next: await_member
 
   - id: await_member
 
-    action: action_listen
+    execute_tool: listen
     next: END
 
 :::
@@ -54,7 +54,7 @@ steps:
 
     noop: true
     next:
-      - if: "session.representative_topic.ask_count >= 2"
+      - if: "memory.representative_topic.ask_count >= 2"
         then: send_connect
 
       - else: prompt_repeat
@@ -67,17 +67,17 @@ steps:
 
   - id: prompt
 
-    action: utter_ask_topic
+    utter: utter_ask_topic
     next: await_member
 
   - id: await_member
 
-    action: action_listen
+    execute_tool: listen
     next: END
 
   - id: send_connect
 
-    action: utter_representative_can_help
+    utter: utter_representative_can_help
     next: go_transfer
 
   - id: go_transfer

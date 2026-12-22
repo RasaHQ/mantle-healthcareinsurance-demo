@@ -1,6 +1,6 @@
 """Pull the exact model calls of a conversation: the prompt, the tools offered and the response.
 
-The running server keeps every model call of a conversation in memory, and sends them on the
+The running server keeps a span of every model call, and sends the spans of a conversation on the
 Inspector's socket.io channel when a client asks for the session. This script asks for them.
 
     # print one call as text (default: the last call)
@@ -10,8 +10,12 @@ Inspector's socket.io channel when a client asks for the session. This script as
     # as JSON lines: one line per model call, with the messages and the response
     python -m eval.export_model_calls --ids-from eval/results/<stamp>/*/run_*.txt --jsonl calls.jsonl
 
-The server must run with the Inspector (`rasa run --inspect`), and the conversations must still be
-in its tracker store: a restart of the default in-memory store empties it.
+The server must run with the Inspector (`make up`, or `rasa run --inspect`), and the conversations
+must still be in its tracker store: a restart of the default in-memory store empties it. The server
+sends the newest 500 spans of a conversation.
+
+When LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY are set, but integrations.yml has no `tracing:`
+block, rasa-pro 3.23 records no spans. Unset them before you start the server.
 """
 
 from __future__ import annotations
@@ -48,7 +52,27 @@ async def pull_calls(conversation_id: str, url: str = DEFAULT_URL, timeout: floa
         await asyncio.wait_for(received.wait(), timeout)
     finally:
         await client.disconnect()
-    return (payload.get("skill_state") or {}).get("llm_calls") or []
+    return calls_from_spans(payload.get("spans") or [])
+
+
+def calls_from_spans(spans: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The model calls among the spans of a conversation, oldest first."""
+    chats = [s for s in spans if (s.get("attributes") or {}).get("gen_ai.operation.name") == "chat"]
+    return [_call(span["attributes"]) for span in sorted(chats, key=lambda s: s["start_time_ms"])]
+
+
+def _call(attributes: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "model": attributes.get("gen_ai.request.model"),
+        "purpose": attributes.get("rasa.llm.purpose"),
+        "tool_names": attributes.get("rasa.llm.tool_names") or [],
+        "tools": json.loads(attributes.get("gen_ai.tool.definitions") or "[]"),
+        "prompt_messages": json.loads(attributes.get("gen_ai.input.messages") or "[]"),
+        "response_tool_names": attributes.get("rasa.llm.response.tool_names") or [],
+        "response": json.loads(attributes.get("gen_ai.output.messages") or "[]"),
+        "input_tokens": attributes.get("gen_ai.usage.input_tokens"),
+        "output_tokens": attributes.get("gen_ai.usage.output_tokens"),
+    }
 
 
 def _content_text(message: dict[str, Any]) -> str:
@@ -60,13 +84,13 @@ def _content_text(message: dict[str, Any]) -> str:
 
 def format_output(call: dict[str, Any]) -> str:
     lines = [
-        f"tools offered: {', '.join(call.get('tool_names') or [])}",
-        f"tools called:  {', '.join(call.get('response_tool_names') or []) or '(none, text reply)'}",
+        f"tools offered: {', '.join(call['tool_names'])}",
+        f"tools called:  {', '.join(call['response_tool_names']) or '(none, text reply)'}",
         "",
     ]
-    for message in call.get("prompt_messages") or []:
+    for message in call["prompt_messages"]:
         lines += [f"===== {message.get('role')} =====", _content_text(message), ""]
-    lines += ["===== response =====", json.dumps(call.get("response") or call.get("response_text"), indent=1, default=str)]
+    lines += ["===== response =====", json.dumps(call["response"], indent=1, default=str)]
     return "\n".join(lines)
 
 
@@ -104,7 +128,7 @@ def main() -> int:
 
     calls = asyncio.run(pull_calls(ids[0], args.url))
     if not calls:
-        print(f"no model calls for {ids[0]}", file=sys.stderr)
+        print(f"no model calls for {ids[0]}. See the notes at the top of this script.", file=sys.stderr)
         return 1
     print(f"{len(calls)} model calls; showing call {args.call}\n")
     print(format_output(calls[args.call]))

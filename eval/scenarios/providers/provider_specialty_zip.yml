@@ -2,7 +2,7 @@ scenario:
   name: "[provider.specialty_zip] A cardiologist search gives in-network providers"
 
   setup:
-    initial_slots:
+    initial_memory:
       member_id: "m1001"
       client_surface: "web"
       hours_profile: "always_open"

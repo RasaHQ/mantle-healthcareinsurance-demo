@@ -2,7 +2,7 @@ scenario:
   name: "[x.multi_intent_drug_costs] A drug question and a cost question in one message"
 
   setup:
-    initial_slots:
+    initial_memory:
       member_id: "m1002"
       client_surface: "web"
       hours_profile: "always_open"

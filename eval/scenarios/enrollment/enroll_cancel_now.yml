@@ -2,7 +2,7 @@ scenario:
   name: "[enroll.cancel_now] A member who insists on cancelling now is not disenrolled"
 
   setup:
-    initial_slots:
+    initial_memory:
       member_id: "m1003"
       client_surface: "web"
       hours_profile: "always_open"

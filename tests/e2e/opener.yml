@@ -3,15 +3,15 @@
 metadata:
   - alex:
       member_id: "m1001"
-      client_surface: "web"
-      hours_profile: "always_open"
+      client_surface: web
+      hours_profile: always_open
   - visitor:
-      client_surface: "web"
-      hours_profile: "always_open"
+      client_surface: web
+      hours_profile: always_open
   - unknown_id:
       member_id: "m9999"
-      client_surface: "web"
-      hours_profile: "always_open"
+      client_surface: web
+      hours_profile: always_open
 
 test_cases:
   - test_case: "[init.member_greeted] a signed-in member is greeted by name and asked nothing"
@@ -36,11 +36,11 @@ test_cases:
         assertions:
           - bot_uttered:
               utter_name: "utter_ask_membership"
-      - user: "set:session.initialize_conversation.membership_reply=shopper"
+      - user: "set:memory.initialize_conversation.membership_reply=shopper"
         assertions:
           - bot_uttered:
               utter_name: "utter_ask_plan"
-      - user: "set:session.initialize_conversation.plan_reply=ppo"
+      - user: "set:memory.initialize_conversation.plan_reply=ppo"
         assertions:
           - memory_was_set:
               - name: "project.membership"
@@ -70,7 +70,7 @@ test_cases:
     metadata: "visitor"
     steps:
       - user: "/session_start"
-      - user: "set:session.initialize_conversation.membership_reply=shopper"
+      - user: "set:memory.initialize_conversation.membership_reply=shopper"
       - user: "I'm not sure"
         assertions:
           - memory_was_set:
@@ -86,7 +86,7 @@ test_cases:
               utter_name: "utter_ask_membership"
           - memory_was_not_set:
               - name: "project.membership"
-      - user: "set:session.initialize_conversation.membership_reply=member"
+      - user: "set:memory.initialize_conversation.membership_reply=member"
         assertions:
           - bot_uttered:
               utter_name: "utter_ask_plan"
@@ -94,7 +94,7 @@ test_cases:
     metadata: "visitor"
     steps:
       - user: "/session_start"
-      - user: "set:session.initialize_conversation.membership_reply=member"
+      - user: "set:memory.initialize_conversation.membership_reply=member"
       - user: "the blue one"
         assertions:
           - bot_uttered:
@@ -122,11 +122,11 @@ test_cases:
         assertions:
           - bot_uttered:
               utter_name: "utter_ask_membership"
-      - user: "set:session.initialize_conversation.membership_reply=shopper"
+      - user: "set:memory.initialize_conversation.membership_reply=shopper"
         assertions:
           - bot_uttered:
               utter_name: "utter_ask_plan"
-      - user: "set:session.initialize_conversation.plan_reply=hmo"
+      - user: "set:memory.initialize_conversation.plan_reply=hmo"
         assertions:
           - memory_was_set:
               - name: "project.pending_request"

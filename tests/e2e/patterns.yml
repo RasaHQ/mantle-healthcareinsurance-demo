@@ -3,23 +3,23 @@
 metadata:
   - alex:
       member_id: "m1001"
-      client_surface: "web"
-      hours_profile: "always_open"
+      client_surface: web
+      hours_profile: always_open
   - sam:
       member_id: "m1002"
-      client_surface: "web"
-      hours_profile: "always_open"
+      client_surface: web
+      hours_profile: always_open
   - jordan:
       member_id: "m1003"
-      client_surface: "web"
-      hours_profile: "always_open"
+      client_surface: web
+      hours_profile: always_open
   - taylor:
       member_id: "m1004"
-      client_surface: "web"
-      hours_profile: "always_open"
+      client_surface: web
+      hours_profile: always_open
   - visitor:
-      client_surface: "web"
-      hours_profile: "always_open"
+      client_surface: web
+      hours_profile: always_open
 
 test_cases:
   - test_case: "[greeting.member] a greeting by a member"
@@ -35,8 +35,8 @@ test_cases:
     metadata: "visitor"
     steps:
       - user: "/session_start"
-      - user: "set:session.initialize_conversation.membership_reply=shopper"
-      - user: "set:session.initialize_conversation.plan_reply=hmo"
+      - user: "set:memory.initialize_conversation.membership_reply=shopper"
+      - user: "set:memory.initialize_conversation.plan_reply=hmo"
       - user: "hello"
         assertions:
           - bot_uttered:

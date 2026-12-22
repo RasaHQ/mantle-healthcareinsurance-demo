@@ -22,5 +22,5 @@ async def choose_representative_path(context: ToolContext = None) -> ToolResult:
         route = "earlier_topic"
     else:
         route = "ask"
-    context.memory.set("chosen_path", route)
+    context.memory.set("representative_request.chosen_path", route)
     return ToolResult()

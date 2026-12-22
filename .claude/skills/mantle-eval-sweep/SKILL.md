@@ -1,6 +1,6 @@
 ---
 name: mantle-eval-sweep
-description: Compare model configurations for the Rasa Health Insurance assistant. Runs the scenario suite in eval/scenarios once per configuration (model, provider, reasoning effort, temperature) and reports the pass count, cost, tokens and latency of each from Langfuse. Use when asked to compare LLMs or LLM settings for this assistant, to run an eval sweep, or to find the cheapest or fastest configuration that still passes.
+description: Compare model configurations for the Rasa Health Insurance assistant. Runs the scenario suite in eval/scenarios once per configuration (model, provider, reasoning effort, temperature) and reports the pass count, cost, tokens and latency of each from Langfuse and rasa's token store. Use when asked to compare LLMs or LLM settings for this assistant, to run an eval sweep, or to find the cheapest or fastest configuration that still passes.
 argument-hint: "[configuration ids to run, e.g. c01 c02]"
 ---
 
@@ -31,8 +31,11 @@ Stop and say what is missing if a check fails:
 3. `.env` holds `OPENAI_API_KEY`, the key of each other provider in the configurations (for example
    `ANTHROPIC_API_KEY`), and the Langfuse keys: `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and,
    for a Langfuse other than Langfuse Cloud, `LANGFUSE_HOST` (the sweep also accepts
-   `LANGFUSE_BASE_URL`). `.env.example` lists these names. The sweep reads cost, tokens and
-   latency from Langfuse.
+   `LANGFUSE_BASE_URL`). `.env.example` lists these names. The sweep reads the turns, the
+   latency and the model settings from Langfuse. It reads the tokens and the cost of each
+   conversation from rasa's token store (`/conversations/<id>/engine_tokens`, which it turns on with
+   `RASA_FEATURE_FLAG_SIM_EVAL_EXTENDED` for its own server), because rasa-pro 3.23 traces do not split
+   the cached tokens out of the prompt. A row with `token_source: langfuse` had no figures in the store.
 4. `integrations.yml` sends traces to Langfuse. The committed file has no `tracing:` block. Add this
    block for the sweep, and do not commit it:
 
@@ -41,10 +44,11 @@ Stop and say what is missing if a check fails:
      - type: langfuse
        public_key: ${LANGFUSE_PUBLIC_KEY}
        private_key: ${LANGFUSE_SECRET_KEY}
-       host: ${LANGFUSE_HOST}
+       host: https://cloud.langfuse.com
    ```
 
-   If `.env` sets `LANGFUSE_BASE_URL` instead of `LANGFUSE_HOST`, write `host: ${LANGFUSE_BASE_URL}`.
+   Write the URL of your Langfuse in `host`, the same one as in `.env`. It must be a plain URL: rasa-pro
+   3.23 refuses a `${NAME}` reference there.
 
 5. The sweep's port is free: `lsof -nP -iTCP:<port> -sTCP:LISTEN`. The sweep starts and stops its own
    server. Do not stop a server that another person started: ask them.
@@ -58,9 +62,8 @@ Copy `SKILL_DIR/sweep.example.yml` to `eval/sweep/sweep.yml`, or to a folder out
   `integrations.yml`. Use only keys that Mantle's model entry accepts for that provider.
 - `port`: a free port. Left out, the sweep uses 5005.
 - `models`: keep the simulator and the eval judge equal to `eval/conftest.yml`, unless the person
-  asks for other models. Leave out `completion_judge`: on this project's rasa-pro (3.22.0.dev3) the
-  completion judge always uses the assistant's model, and rasa-pro 3.23.0 removed it. The sweep
-  refuses the key.
+  asks for other models. Leave out `completion_judge`: this project's rasa-pro (3.23.0) has no completion
+  judge. The sweep refuses the key.
 
 Never edit `integrations.yml` or `eval/conftest.yml` for a configuration. The sweep changes them while
 it runs and restores them byte for byte when it ends.
@@ -82,7 +85,9 @@ log for `starting the agent`, `passed`, `STOPPING`, `failed`, `Traceback` and `r
 each configuration's result when it lands.
 
 - `STOPPING, settings mismatch`: the model calls in Langfuse did not match the configuration. Read
-  that configuration's `langfuse.json` in the sweep folder before you trust or drop it.
+  that configuration's `langfuse.json` in the sweep folder before you trust or drop it. rasa-pro 3.23
+  traces carry the model name but no temperature, reasoning effort, thinking or service tier. The
+  sweep does not check a setting that the traces do not carry, and names it in the run's `notes`.
 - `failed: ...`: that configuration could not run. The others continue.
 - To stop the sweep, send SIGINT, not SIGKILL. The sweep then stops its server and restores
   `integrations.yml` and `eval/conftest.yml`. Check both against `integrations.yml.orig` and
@@ -95,8 +100,8 @@ each configuration's result when it lands.
 When the log says `restored`, read `report.md` and `runs.json` in the sweep folder. Give the person,
 per configuration: the average number of scenarios passed, the cost per run, the seconds per turn,
 and what failed and why (the `notes` of each row). Compare averages, and say how many runs each
-average covers. A model that has no list price in Langfuse, for example a self-hosted model, shows a
-cost of 0. Compare the price per hour of its host instead.
+average covers. A model that has no list price, for example a self-hosted model, shows a cost of 0, with a note.
+Compare the price per hour of its host instead. `output_tokens` from rasa's token store include the reasoning tokens.
 
 Then check that `git status` shows `integrations.yml` and `eval/conftest.yml` as they were before the
 sweep, apart from the `tracing:` block that you added in step 1.

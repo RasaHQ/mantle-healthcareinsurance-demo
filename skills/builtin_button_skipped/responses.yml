@@ -1,0 +1,3 @@
+responses:
+  utter_set_memory_button_skipped:
+    - text: "That selection '{button_title}' is no longer available or an invalid value. Please choose an available option or type your message."

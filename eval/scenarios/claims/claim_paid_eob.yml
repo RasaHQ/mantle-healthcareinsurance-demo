@@ -2,7 +2,7 @@ scenario:
   name: "[claim.paid_eob] A paid claim and the EOB"
 
   setup:
-    initial_slots:
+    initial_memory:
       member_id: "m1001"
       client_surface: "web"
       hours_profile: "always_open"

@@ -3,15 +3,15 @@
 metadata:
   - jordan:
       member_id: "m1003"
-      client_surface: "web"
-      hours_profile: "always_open"
+      client_surface: web
+      hours_profile: always_open
   - taylor:
       member_id: "m1004"
-      client_surface: "web"
-      hours_profile: "always_open"
+      client_surface: web
+      hours_profile: always_open
   - visitor:
-      client_surface: "web"
-      hours_profile: "always_open"
+      client_surface: web
+      hours_profile: always_open
 
 test_cases:
   - test_case: "[enroll.switch_callback_yes] a switch request: enrollment periods, then a callback is booked"
@@ -24,7 +24,7 @@ test_cases:
               utter_name: "utter_enrollment_periods"
           - bot_uttered:
               utter_name: "utter_ask_wants_callback"
-      - user: "set:session.agent_callback.wants_callback=yes"
+      - user: "set:memory.agent_callback.wants_callback=yes"
         assertions:
           - bot_uttered:
               utter_name: "utter_ask_phone_number"
@@ -60,7 +60,7 @@ test_cases:
     steps:
       - user: "/session_start"
       - user: "Can I switch to the HMO?"
-      - user: "set:session.agent_callback.wants_callback=yes"
+      - user: "set:memory.agent_callback.wants_callback=yes"
       - user: "abc"
         assertions:
           - bot_uttered:
@@ -145,8 +145,8 @@ test_cases:
     metadata: "visitor"
     steps:
       - user: "/session_start"
-      - user: "set:session.initialize_conversation.membership_reply=shopper"
-      - user: "set:session.initialize_conversation.plan_reply=not_sure"
+      - user: "set:memory.initialize_conversation.membership_reply=shopper"
+      - user: "set:memory.initialize_conversation.plan_reply=not_sure"
       - user: "When can I join one of your plans?"
         assertions:
           - bot_uttered:

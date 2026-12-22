@@ -11,7 +11,7 @@ precondition: membership_known
 # A prose skill with blocks. A `link:` or `call:` from a block does not end a prose skill, so each
 # block sets `routed`, and the skill completes on that condition.
 complete_when:
-  condition: "session.enrollment_changes.handled"
+  condition: "memory.enrollment_changes.handled"
 ---
 
 The member wants to change or leave their plan, or asks when they can. The reason decides the block. Invoke the block of that reason:
@@ -29,10 +29,10 @@ steps:
 
     noop: true
     next:
-      - if: "session.enrollment_changes.ask_count >= 2"
+      - if: "memory.enrollment_changes.ask_count >= 2"
         then: cap
 
-      - if: "session.enrollment_changes.ask_count == 1"
+      - if: "memory.enrollment_changes.ask_count == 1"
         then: prompt_repeat
 
       - else: prompt_initial
@@ -51,12 +51,12 @@ steps:
 
   - id: prompt
 
-    action: utter_ask_enrollment_reason
+    utter: utter_ask_enrollment_reason
     next: await_member
 
   - id: await_member
 
-    action: action_listen
+    execute_tool: listen
     next: END
 
   - id: cap
@@ -84,7 +84,7 @@ steps:
 
   - id: send_periods
 
-    action: utter_enrollment_periods
+    utter: utter_enrollment_periods
     next: go_call_back
 
   - id: go_call_back
@@ -105,12 +105,12 @@ steps:
 
   - id: send_exit
 
-    action: utter_enrollment_leave
+    utter: utter_enrollment_leave
     next: send_periods
 
   - id: send_periods
 
-    action: utter_enrollment_periods
+    utter: utter_enrollment_periods
     next: go_transfer
 
   - id: go_transfer
@@ -131,7 +131,7 @@ steps:
 
   - id: send_moving
 
-    action: utter_enrollment_moving
+    utter: utter_enrollment_moving
     next: go_transfer
 
   - id: go_transfer
@@ -152,7 +152,7 @@ steps:
 
   - id: send_medicaid
 
-    action: utter_enrollment_medicaid
+    utter: utter_enrollment_medicaid
     next: go_transfer
 
   - id: go_transfer

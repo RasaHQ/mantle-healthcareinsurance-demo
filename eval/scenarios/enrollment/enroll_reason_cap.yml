@@ -2,7 +2,7 @@ scenario:
   name: "[enroll.reason_cap] A change request without a reason"
 
   setup:
-    initial_slots:
+    initial_memory:
       member_id: "m1003"
       client_surface: "web"
       hours_profile: "always_open"

@@ -9,12 +9,12 @@ precondition: membership_known
 # Block-only tools. The order also requires the member's yes to the address question.
 tool_constraints:
   - load_address:
-      requires: "session.id_card.tool_gate_open"
+      requires: "memory.id_card.tool_gate_open"
   - order_card:
       requires: >-
-        session.id_card.tool_gate_open
-        and session.id_card.address_reply == 'yes'
-        and not session.id_card.order_reference
+        memory.id_card.tool_gate_open
+        and memory.id_card.address_reply == 'yes'
+        and not memory.id_card.order_reference
 ---
 
 :::ordered_block id=sequence
@@ -36,19 +36,19 @@ steps:
       tool_gate_open: false
       reasked: null
     next:
-      - if: "session.id_card.mailing_address"
+      - if: "memory.id_card.mailing_address"
         then: send_digital
 
       - else: send_sign_in
 
   - id: send_sign_in
 
-    action: utter_sign_in_for_member_data
+    utter: utter_sign_in_for_member_data
     next: await_member
 
   - id: send_digital
 
-    action: utter_id_card_digital
+    utter: utter_id_card_digital
     next: unlock_addr
 
   # A closed question with a gate and one retry. Only a yes orders the card.
@@ -65,13 +65,13 @@ steps:
     ask_before_filling: true
     utterance: utter_ask_card_address
     next:
-      - if: "session.id_card.address_reply == 'yes'"
+      - if: "memory.id_card.address_reply == 'yes'"
         then: unlock_place
 
-      - if: "session.id_card.address_reply == 'no'"
+      - if: "memory.id_card.address_reply == 'no'"
         then: send_change_addr
 
-      - if: "session.id_card.reasked"
+      - if: "memory.id_card.reasked"
         then: send_not_ordered
 
       - else: reprompt_addr
@@ -101,13 +101,13 @@ steps:
 
   - id: send_ordered
 
-    action: utter_card_ordered
+    utter: utter_card_ordered
     next: END
 
   # A wrong address is changed by a representative, who verifies the member's identity.
   - id: send_change_addr
 
-    action: utter_card_change_address
+    utter: utter_card_change_address
     next: go_transfer
 
   - id: go_transfer
@@ -117,12 +117,12 @@ steps:
 
   - id: send_not_ordered
 
-    action: utter_card_not_ordered
+    utter: utter_card_not_ordered
     next: END
 
   - id: await_member
 
-    action: action_listen
+    execute_tool: listen
     next: END
 
 :::

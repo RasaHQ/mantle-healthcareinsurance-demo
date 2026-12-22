@@ -2,7 +2,7 @@ scenario:
   name: "[callback.no] A switch request without a callback"
 
   setup:
-    initial_slots:
+    initial_memory:
       member_id: "m1004"
       client_surface: "web"
       hours_profile: "always_open"

@@ -23,11 +23,11 @@ DATE_FIELDS = ("submitted", "decided", "valid_until", "decision_due_by")
 async def load_authorizations(context: ToolContext = None) -> ToolResult:
     found = authorizations(context)
     if found is None:
-        context.memory.set("loaded", False)
+        context.memory.set("prior_auth_status.loaded", False)
         return ToolResult()
     readable = [{k: (us_date(v) if k in DATE_FIELDS and v else v) for k, v in item.items()} for item in found]
-    context.memory.set("authorizations", readable)
-    context.memory.set("loaded", True)
+    context.memory.set("prior_auth_status.authorizations", readable)
+    context.memory.set("prior_auth_status.loaded", True)
     return ToolResult()
 
 
@@ -39,7 +39,7 @@ async def load_authorizations(context: ToolContext = None) -> ToolResult:
     )
 )
 async def authorizations_on_record(context: ToolContext = None) -> ToolResult:
-    records = context.memory.get("authorizations") or []
+    records = context.memory.get("prior_auth_status.authorizations") or []
     statuses = sorted({r["status"] for r in records})
     types = sorted({r["type"] for r in records})
     return ToolResult(
