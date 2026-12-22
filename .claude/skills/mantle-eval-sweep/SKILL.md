@@ -103,6 +103,8 @@ and what failed and why (the `notes` of each row). Compare averages, and say how
 average covers. A model that has no list price, for example a self-hosted model, shows a cost of 0, with a note.
 Compare the price per hour of its host instead. `output_tokens` from rasa's token store include the reasoning tokens.
 
+For a dashboard with written findings, use the `mantle-eval-sweep-publish` skill on the sweep folder.
+
 Then check that `git status` shows `integrations.yml` and `eval/conftest.yml` as they were before the
 sweep, apart from the `tracing:` block that you added in step 1.
 
