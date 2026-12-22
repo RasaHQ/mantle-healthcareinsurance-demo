@@ -8,8 +8,8 @@ The optional models: block in sweep.yml sets the simulated user, the eval judge 
 Mantle's completion judge for the whole sweep. integrations.yml and eval/conftest.yml
 are restored byte for byte at the end, however the sweep stops.
 
-At the end it prints the publish-sweep command that publishes the results to a
-dashboard from an interactive Claude Code session (headless sessions lack the tools).
+At the end it prints the command of the mantle-eval-sweep-publish skill, which turns the results
+into a dashboard.
 
 Run with the Python of the project's virtualenv (the one `rasa` is installed in):
 
@@ -70,7 +70,7 @@ DEFAULT_RESET_KEYS = ['reasoning_effort', 'thinking', 'output_config', 'temperat
 # How the entry reaches its provider; set when a configuration gives them, never removed, so
 # configurations that switch provider (say to anthropic) don't strip them from the others.
 CONNECTION_KEYS = {'provider', 'api_key', 'api_base', 'api_version', 'deployment'}
-PUBLISH_SKILL = '/mantle-eval-sweep:publish-sweep'
+PUBLISH_SKILL = '/mantle-eval-sweep-publish'
 # evaluate_agent refuses a call with more scenarios than this: rasa-pro's MAX_SCENARIOS_PER_BATCH
 # (rasa.builder.copilot.mcp_server.constants, 50 in 3.22 and 3.23). Not imported: that import loads
 # rasa's package chain, which can import the langfuse package that this folder's langfuse.py hides.
@@ -584,7 +584,7 @@ def main():
     log(f'results in {sweep_dir}')
     if runs_all:
         where = sweep_dir.relative_to(PROJECT) if sweep_dir.is_relative_to(PROJECT) else sweep_dir
-        print(f'Publish to a dashboard from Claude Code with: {PUBLISH_SKILL} {where}')
+        print(f'Make a dashboard from Claude Code with: {PUBLISH_SKILL} {where}')
 
 
 if __name__ == '__main__':

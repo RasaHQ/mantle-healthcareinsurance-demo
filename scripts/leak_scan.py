@@ -28,7 +28,8 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 FORBIDDEN_FILES = (".env", ".mcp.json")
 FORBIDDEN_DIRS = (".claude/",)
-ALLOWED_DIRS = (".claude/skills/mantle-eval-sweep/",)  # the one tracked repo skill; its files are still scanned
+# The tracked repo skills; their files are still scanned.
+ALLOWED_DIRS = (".claude/skills/mantle-eval-sweep/", ".claude/skills/mantle-eval-sweep-publish/")
 HOME_PATH = re.compile(r"/(Users|home)/[A-Za-z0-9._-]+")
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})")
 ALLOWED_EMAIL_DOMAINS = ("example.com",)

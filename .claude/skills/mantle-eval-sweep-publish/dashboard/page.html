@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Eval sweep</title>
+<meta name="claude:search" content="Dashboard of an eval sweep that compares model configurations for one assistant. Shows scenarios passed, cost, tokens and response time per configuration, the result of each scenario, every run, and written findings on a second tab.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: light dark;
+    --page: light-dark(#f9f9f9, #0b0b0b); --panel: light-dark(#fff, #191919); --fg: light-dark(#191919, #efefef);
+    --muted: light-dark(#666, #9c9c9c); --line: light-dark(#e7e7e7, #303030); --axis: light-dark(#c2c2c2, #474747);
+    --ok: light-dark(#006c10, #53c556); --warn: light-dark(#8a5a00, #fbb315); --bad: light-dark(#b42526, #f07c7d);
+    --s1: light-dark(#257de0, #338ced); --s2: light-dark(#f47230, #e76624); --s3: light-dark(#00b894, #00a888);
+    --s4: light-dark(#f2a600, #d28e05); --s5: light-dark(#ee7fac, #e24d8b); --s6: light-dark(#008a17, #0aac23);
+    --s7: light-dark(#6a4ce2, #9887ef); --s8: light-dark(#ec4647, #eb6263); }
+  :root[data-theme=light] { color-scheme: light; }
+  :root[data-theme=dark] { color-scheme: dark; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--page); color: var(--fg); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .cs-page { max-width: 1240px; margin: 0 auto; padding: 32px 16px 64px; display: grid; gap: 24px; }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.1; text-wrap: balance; }
+  h2 { font-size: 20px; line-height: 1.25; }
+  h3 { font-size: 16px; line-height: 1.35; }
+  .cs-head, .cs-section, .cs-card, .cs-take, .cs-ccard { display: grid; gap: 12px; align-content: start; }
+  .cs-takeaway { max-width: 78ch; }
+  .cs-note { font-size: 14px; color: var(--muted); max-width: 92ch; }
+  .cs-card, .cs-take, .cs-ccard { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 20px; }
+  .cs-tab { display: grid; gap: 24px; }
+  .cs-tab[hidden], [hidden] { display: none; }
+  .cs-cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+  .cs-takeaways { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
+  .cs-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+  .cs-tags, .cs-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 14px; color: var(--muted); }
+  .cs-tag { border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; }
+  dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 14px; }
+  dt { color: var(--muted); }
+  dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .cs-swatch { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+  .cs-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+  .cs-tabs button { font: inherit; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); padding: 10px 16px; cursor: pointer; margin-bottom: -1px; }
+  .cs-tabs button[aria-selected=true] { color: var(--fg); border-bottom-color: var(--fg); }
+  button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+  .cs-tablebox { overflow: auto; max-height: 34rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: top; }
+  thead th { position: sticky; top: 0; background: var(--panel); color: var(--muted); font-weight: 500; }
+  th:first-child, td:first-child, .txt { text-align: left; }
+  td.wrap { text-align: left; white-space: normal; min-width: 20rem; color: var(--muted); }
+  .all { color: var(--ok); } .some { color: var(--warn); } .none { color: var(--bad); }
+  .cs-chart { display: grid; gap: 8px; font-size: 14px; }
+  .cs-row { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) 6rem; gap: 12px; align-items: center; }
+  .cs-row > :last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .cs-track { position: relative; height: 24px; background: linear-gradient(var(--axis), var(--axis)) center / 100% 1px no-repeat; margin: 0 8px; }
+  .cs-track i { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px; border-radius: 50%; box-shadow: 0 0 0 2px var(--panel); }
+  .cs-track b { position: absolute; top: 0; width: 2px; height: 24px; margin-left: -1px; background: var(--fg); }
+  .cs-bar { display: flex; gap: 2px; height: 16px; }
+  .cs-bar i { border-radius: 2px; }
+  ul { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 15px; }
+  @media (max-width: 600px) { .cs-row { grid-template-columns: minmax(0, 1fr) 6rem; } .cs-row > :first-child { grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<div class="cs-page">
+  <header class="cs-head">
+    <h1 id="title">Eval sweep</h1>
+    <p class="cs-takeaway" id="takeaway"></p>
+    <p class="cs-note" id="scope"></p>
+  </header>
+
+  <nav class="cs-tabs" role="tablist" aria-label="Dashboard pages">
+    <button type="button" role="tab" id="tab-results" aria-controls="results" data-tab="results">Results</button>
+    <button type="button" role="tab" id="tab-findings" aria-controls="findings" data-tab="findings">Findings</button>
+  </nav>
+
+  <div class="cs-tab" id="results" role="tabpanel" aria-labelledby="tab-results">
+    <section class="cs-section">
+      <h2>Configurations, in test order</h2>
+      <div class="cs-cards" id="config-cards"></div>
+    </section>
+    <section class="cs-card" id="failed" hidden>
+      <h2>Configurations without results</h2>
+      <ul id="failed-list"></ul>
+    </section>
+    <section class="cs-grid">
+      <div class="cs-card">
+        <h2>Assistant cost per run</h2>
+        <p class="cs-note">One dot per run. The line and the figure are the average.</p>
+        <div class="cs-chart" id="cost-chart"></div>
+      </div>
+      <div class="cs-card">
+        <h2>Response time per turn</h2>
+        <p class="cs-note">One dot per run. The line and the figure are the average.</p>
+        <div class="cs-chart" id="speed-chart"></div>
+      </div>
+    </section>
+    <section class="cs-card">
+      <h2>Configurations side by side</h2>
+      <p class="cs-note">Averages per run.</p>
+      <div class="cs-tablebox" tabindex="0"><table id="cfg-table"></table></div>
+    </section>
+    <section class="cs-card">
+      <h2>Tokens by type, each run</h2>
+      <p class="cs-note">Output includes the reasoning tokens.</p>
+      <div class="cs-legend" id="tok-legend"></div>
+      <div class="cs-chart" id="tok-chart"></div>
+    </section>
+    <section class="cs-card">
+      <h2>Scenario results by configuration</h2>
+      <p class="cs-note">Runs passed out of runs made. Scenarios with the most failures come first.</p>
+      <div class="cs-tablebox" tabindex="0"><table id="matrix-table"></table></div>
+    </section>
+    <section class="cs-card">
+      <h2>All runs</h2>
+      <div class="cs-tablebox" tabindex="0"><table id="runs-table"></table></div>
+    </section>
+  </div>
+
+  <div class="cs-tab" id="findings" role="tabpanel" aria-labelledby="tab-findings" hidden>
+    <section class="cs-card"><h2 id="fh-title"></h2><p class="cs-takeaway" id="fh-body"></p></section>
+    <section class="cs-section"><h2>Key takeaways</h2><div class="cs-takeaways" id="takeaway-list"></div></section>
+    <section class="cs-card">
+      <h2>Every configuration at a glance</h2>
+      <p class="cs-note">Most scenarios passed first, then lowest cost. The note is what stood out in its runs.</p>
+      <div class="cs-tablebox" tabindex="0"><table id="ranking-table"></table></div>
+    </section>
+    <section class="cs-grid">
+      <div class="cs-card"><h2>Next steps</h2><ul id="next-list"></ul></div>
+      <div class="cs-card"><h2>How to read these results</h2><ul id="method-list"></ul></div>
+    </section>
+  </div>
+</div>
+
+<script type="application/json" id="sweep-data">__SWEEP_DATA__</script>
+<script>
+{
+  // All figures come from build_dashboard.py. This script only formats and draws them, always as text, never as markup.
+  const D = JSON.parse(document.getElementById('sweep-data').textContent);
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, ...kids) => { const n = document.createElement(tag); if (cls) n.className = cls; n.append(...kids); return n; };
+    const int = v => v === null ? '—' : v.toLocaleString('en-US', { maximumFractionDigits: 0 }), one = v => v === null ? '—' : v.toLocaleString('en-US', { maximumFractionDigits: 1 });
+  const usd = v => v === null ? '—' : '$' + v.toFixed(v >= 0.1 ? 3 : 4);
+  const sec = v => v === null ? '—' : v.toFixed(2) + ' s';
+  const min = v => v === null ? '—' : v.toFixed(0) + ' min';
+  const pct = v => v === null ? '—' : (v * 100).toFixed(1) + '%';
+  const compact = v => new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(v);
+  const cost = r => r.cost_usd === null ? r.cost_missing || '—' : usd(r.cost_usd);
+  const color = id => { const i = D.configs.findIndex(c => c.config === id); return i < 8 ? `var(--s${i + 1})` : 'var(--axis)'; };
+  const swatch = c => { const s = el('span', 'cs-swatch'); s.style.background = c; return s; };
+  const named = r => [swatch(color(r.config)), `${D.configs.findIndex(c => c.config === r.config) + 1}. ${r.config_name}`];
+
+  // columns: [heading, row => text or nodes, cell class]
+  function table(id, columns, rows) {
+    const head = el('tr', '', ...columns.map(([h, , cls]) => { const th = el('th', cls === 'wrap' ? 'txt' : cls, ...[h].flat()); th.scope = 'col'; return th; }));
+    $(id).replaceChildren(el('thead', '', head), el('tbody', '', ...rows.map(r => el('tr', '', ...columns.map(([, f, cls]) => el('td', cls, ...[f(r)].flat()))))));
+  }
+
+  function dots(id, field, show) {
+    const top = Math.max(...D.runs.map(r => r[field] ?? 0)) || 1;
+    $(id).replaceChildren(...D.configs.map(c => {
+      const track = el('span', 'cs-track');
+      const at = (n, v) => { n.style.left = v / top * 100 + '%'; track.append(n); };
+      D.runs.filter(r => r.config === c.config && r[field] !== null).forEach(r => {
+        const dot = el('i'); dot.style.background = color(c.config); dot.title = `${r.label}: ${show(r)}`; at(dot, r[field]);
+      });
+      if (c[field] !== null) at(el('b'), c[field]);
+      return el('div', 'cs-row', el('span', '', ...named(c)), track, el('span', '', show(c)));
+    }));
+  }
+
+  const TOKENS = [['input_tokens', 'Input, not cached', '--s1'], ['cache_write_tokens', 'Input, cache write', '--s2'],
+                  ['cached_tokens', 'Input, cache read', '--s3'], ['output_tokens', 'Output', '--s4']];
+  function tokens() {
+    $('tok-legend').replaceChildren(...TOKENS.map(([, label, c]) => el('span', '', swatch(`var(${c})`), label)));
+    const top = Math.max(...D.runs.map(r => r.total_tokens)) || 1;
+    $('tok-chart').replaceChildren(...D.runs.map(r => {
+      const bar = el('span', 'cs-bar');
+      TOKENS.filter(([k]) => r[k] > 0).forEach(([k, label, c]) => {
+        const part = el('i'); part.style.width = r[k] / top * 100 + '%'; part.style.background = `var(${c})`; part.title = `${label}: ${int(r[k])}`; bar.append(part);
+      });
+      return el('div', 'cs-row', el('span', '', r.label), bar, el('span', '', compact(r.total_tokens)));
+    }));
+  }
+
+  function summary() {
+    const best = (rows, k, sign) => [...rows].sort((a, b) => sign * (a[k] - b[k]))[0];
+    const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+    const priced = D.configs.filter(c => c.cost_usd !== null), timed = D.configs.filter(c => c.avg_turn_latency_seconds !== null);
+    const p = best(D.configs, 'runs_passed', -1), tied = D.configs.filter(c => c.runs_passed === p.runs_passed).map(c => c.config_name), parts = [`${plural(D.configs.length, 'configuration')} tested (${plural(D.runs.length, 'run')}).`];
+    parts.push(`Most scenarios passed: ${tied.join(' and ')} (${one(p.runs_passed)} of ${p.scenarios}).`);
+    if (priced.length) { const c = best(priced, 'cost_usd', 1); parts.push(`Lowest cost at list price: ${c.config_name} (${usd(c.cost_usd)} per run).`); }
+    if (timed.length) { const s = best(timed, 'avg_turn_latency_seconds', 1); parts.push(`Fastest: ${s.config_name} (${sec(s.avg_turn_latency_seconds)} per turn).`); }
+    const none = D.configs.length - priced.length;
+    if (none) parts.push(`${plural(none, 'configuration')} without a complete list price: left out of the cost comparison.`);
+    return parts.join(' ');
+  }
+
+  document.title = $('title').textContent = `${D.name}: eval sweep`;
+  $('takeaway').textContent = summary();
+  $('scope').textContent = `Each configuration ran the assistant's eval scenarios. Tokens and cost cover the assistant's own model calls, from rasa's token store at list price, or from Langfuse where the store had no figures. Response time is the assistant's time to handle a member turn, from Langfuse. Simulated member: ${D.roles.simulator_model.join(', ')}. Eval judge: ${D.roles.eval_judge_model.join(', ')}. First run: ${D.started_at.slice(0, 10)}.`;
+
+  $('config-cards').replaceChildren(...D.configs.map(c => {
+    const facts = [['Scenarios passed', `${one(c.runs_passed)} of ${c.scenarios}`], ['Cost per run', cost(c)],
+      ['Response time per turn', sec(c.avg_turn_latency_seconds)], ['Model calls per run', one(c.llm_calls)],
+      ['Tokens per run', int(c.total_tokens)], ['Input read from cache', pct(c.cached_share)], ['Resume prompts per run', one(c.resume_prompts)]];
+    const tags = [c.model, 'reasoning: ' + c.reasoning, 'temperature: ' + c.temperature, `${c.runs} run${c.runs === 1 ? '' : 's'}`];
+    const card = el('div', 'cs-ccard', el('h3', '', ...named(c)), el('div', 'cs-tags', ...tags.map(t => el('span', 'cs-tag', t))));
+    if (c.status !== 'ok') card.append(el('p', 'none', c.status));
+    card.append(el('dl', '', ...facts.flatMap(([k, v]) => [el('dt', '', k), el('dd', '', v)])));
+    return card;
+  }));
+  $('failed').hidden = !D.failed.length;
+  $('failed-list').replaceChildren(...D.failed.map(f => el('li', '', `${f.config}: ${f.status}`)));
+
+  dots('cost-chart', 'cost_usd', cost);
+  dots('speed-chart', 'avg_turn_latency_seconds', r => sec(r.avg_turn_latency_seconds));
+  tokens();
+
+  const measures = [['Passed', r => one(r.runs_passed)], ['Errored', r => one(r.runs_errored)], ['Cost', cost],
+    ['Response time', r => sec(r.avg_turn_latency_seconds)], ['Slowest turn', r => sec(r.max_turn_latency_seconds)],
+    ['Duration', r => min(r.duration_minutes)], ['Model calls', r => one(r.llm_calls)], ['Input', r => int(r.input_tokens)],
+    ['Cache write', r => int(r.cache_write_tokens)], ['Cache read', r => int(r.cached_tokens)], ['Output', r => int(r.output_tokens)],
+    ['Total tokens', r => int(r.total_tokens)], ['Cached share', r => pct(r.cached_share)],
+    ['Resume prompts', r => one(r.resume_prompts)], ['Misplaced declines', r => one(r.misplaced_declines)]];
+  table('cfg-table', [['Configuration', named, 'txt'], ['Runs', r => String(r.runs)], ...measures], D.configs);
+  table('runs-table', [['Run', r => [swatch(color(r.config)), r.label], 'txt'], ['Started', r => r.experiment, 'txt'],
+    ['Tier', r => r.service_tier, 'txt'], ...measures, ['Notes', r => r.notes, 'wrap']], D.runs);
+
+  const lost = m => Object.values(m.cells).reduce((n, [p, t]) => n + t - p, 0);
+  const cell = id => m => {
+    if (!m.cells[id]) return '—';
+    const [p, t] = m.cells[id];
+    return el('span', p === t ? 'all' : p ? 'some' : 'none', `${p}/${t}`);
+  };
+  table('matrix-table', [['Scenario', m => m.scenario, 'txt'],
+    ...D.configs.map((c, i) => { const h = el('span', '', swatch(color(c.config)), `${i + 1}`); h.title = c.config_name; return [h, cell(c.config)]; })],
+    [...D.matrix].sort((a, b) => lost(b) - lost(a)));
+
+  const section = s => D.findings.filter(f => f.section === s);
+  const list = (id, rows) => $(id).replaceChildren(...rows.map(f => el('li', '', ...(f.heading ? [el('strong', '', f.heading + '. ')] : []), f.body)));
+  const [headline] = section('headline');
+  $('fh-title').textContent = headline.heading; $('fh-body').textContent = headline.body;
+  $('takeaway-list').replaceChildren(...section('takeaway').map(f => {
+    const card = el('div', 'cs-take', el('h3', '', f.heading), el('p', '', f.body));
+    const c = D.configs.find(k => k.config === f.config);
+    if (c) card.append(el('div', 'cs-tags', ...[`${one(c.runs_passed)} of ${c.scenarios} passed`, c.cost_usd === null ? cost(c) : usd(c.cost_usd) + ' per run', sec(c.avg_turn_latency_seconds) + ' per turn'].map(t => el('span', 'cs-tag', t))));
+    return card;
+  }));
+  const note = Object.fromEntries(section('config_note').map(f => [f.config, f.body]));
+  table('ranking-table', [['Configuration', named, 'txt'], ['Passed', r => one(r.runs_passed)], ['Cost per run', cost],
+    ['Response time', r => sec(r.avg_turn_latency_seconds)], ['What stood out', r => note[r.config], 'wrap']],
+    [...D.configs].sort((a, b) => b.runs_passed - a.runs_passed || (a.cost_usd ?? Infinity) - (b.cost_usd ?? Infinity)));
+  list('next-list', section('next_step')); list('method-list', section('method'));
+
+  const show = name => document.querySelectorAll('[data-tab]').forEach(b => {
+    b.setAttribute('aria-selected', String(b.dataset.tab === name)); $(b.dataset.tab).hidden = b.dataset.tab !== name;
+  });
+  document.querySelector('.cs-tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) location.hash = b.dataset.tab; });
+  const fromHash = () => show(location.hash === '#findings' ? 'findings' : 'results');
+  addEventListener('hashchange', fromHash);
+  fromHash();
+}
+</script>
+</body>
+</html>
