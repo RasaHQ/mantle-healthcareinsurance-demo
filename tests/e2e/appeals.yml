@@ -3,11 +3,11 @@
 metadata:
   - taylor:
       member_id: "m1004"
-      client_surface: "web"
-      hours_profile: "always_open"
+      client_surface: web
+      hours_profile: always_open
   - visitor:
-      client_surface: "web"
-      hours_profile: "always_open"
+      client_surface: web
+      hours_profile: always_open
 
 test_cases:
   - test_case: "[appeals.appeal] an appeal question gets the appeal rules"
@@ -44,8 +44,8 @@ test_cases:
     metadata: "visitor"
     steps:
       - user: "/session_start"
-      - user: "set:session.initialize_conversation.membership_reply=member"
-      - user: "set:session.initialize_conversation.plan_reply=ppo"
+      - user: "set:memory.initialize_conversation.membership_reply=member"
+      - user: "set:memory.initialize_conversation.plan_reply=ppo"
       - user: "How do I appeal a denial?"
         assertions:
           - bot_uttered:

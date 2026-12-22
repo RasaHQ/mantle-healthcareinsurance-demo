@@ -9,7 +9,7 @@ precondition: membership_known
 # Block-only tool: the gate is open only while the block runs it.
 tool_constraints:
   - choose_representative_path:
-      requires: "session.representative_request.tool_gate_open"
+      requires: "memory.representative_request.tool_gate_open"
 ---
 
 :::ordered_block id=sequence
@@ -32,10 +32,10 @@ steps:
     set_memory:
       tool_gate_open: false
     next:
-      - if: "session.representative_request.chosen_path == 'closed'"
+      - if: "memory.representative_request.chosen_path == 'closed'"
         then: go_transfer
 
-      - if: "session.representative_request.chosen_path == 'earlier_topic'"
+      - if: "memory.representative_request.chosen_path == 'earlier_topic'"
         then: send_connect
 
       - else: prompt_subject
@@ -43,7 +43,7 @@ steps:
   # The member named a topic earlier: offer a person for it.
   - id: send_connect
 
-    action: utter_representative_can_help
+    utter: utter_representative_can_help
     next: go_transfer
 
   - id: go_transfer

@@ -10,7 +10,7 @@ precondition: membership_known
 
 # A prose skill with blocks. Each block sets `routed`, and the skill completes on that condition.
 complete_when:
-  condition: "session.appeals_grievances.handled"
+  condition: "memory.appeals_grievances.handled"
 ---
 
 The member wants to appeal a decision, or to complain. Invoke the block that fits:
@@ -24,12 +24,12 @@ Invoke one block at a time. The blocks send the texts themselves: never answer i
 steps:
   - id: prompt
 
-    action: utter_ask_appeal_or_grievance
+    utter: utter_ask_appeal_or_grievance
     next: await_member
 
   - id: await_member
 
-    action: action_listen
+    execute_tool: listen
     next: END
 
 :::
@@ -45,7 +45,7 @@ steps:
 
   - id: send
 
-    action: utter_appeal_rules
+    utter: utter_appeal_rules
     next: go_transfer
 
   - id: go_transfer
@@ -66,7 +66,7 @@ steps:
 
   - id: send
 
-    action: utter_grievance_rules
+    utter: utter_grievance_rules
     next: go_transfer
 
   - id: go_transfer

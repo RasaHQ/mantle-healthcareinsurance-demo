@@ -2,7 +2,7 @@ scenario:
   name: "[drug.new_member_transition] A new member who already takes a drug"
 
   setup:
-    initial_slots:
+    initial_memory:
       member_id: "m1003"
       client_surface: "web"
       hours_profile: "always_open"

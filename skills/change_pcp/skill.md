@@ -10,12 +10,12 @@ precondition: membership_known
 # The confirmation skill makes the change. This skill only picks the doctor, so it completes when
 # the member picked one or when nobody is signed in.
 complete_when:
-  condition: "session.change_pcp.handled"
+  condition: "memory.change_pcp.handled"
 
 # The pick is offered only to a signed-in member.
 tool_constraints:
   - pick_new_pcp:
-      requires: "session.project.member_id"
+      requires: "memory.project.member_id"
 ---
 
 Help a signed-in member pick a new primary care provider. Never change the PCP in your own words: the change happens only after the member confirms it twice.
@@ -47,12 +47,12 @@ steps:
 
   - id: send
 
-    action: utter_sign_in_for_member_data
+    utter: utter_sign_in_for_member_data
     next: await_member
 
   - id: await_member
 
-    action: action_listen
+    execute_tool: listen
     next: END
 
 :::

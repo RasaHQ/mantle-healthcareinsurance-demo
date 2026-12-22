@@ -2,7 +2,7 @@ scenario:
   name: "[handoff.visitor_name] A visitor gives a name before the transfer"
 
   setup:
-    initial_slots:
+    initial_memory:
       client_surface: "web"
       hours_profile: "always_open"
 

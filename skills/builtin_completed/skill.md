@@ -1,15 +1,13 @@
 ---
 name: Topic Wrap-up
 description: "The wrap-up after a skill - asks whether the member needs more help, then the satisfaction question."
-routing:
-  engine_managed: true
 
 # Block-only tools: the gate is open only while the block runs them.
 tool_constraints:
   - detect_unhandled_message:
-      requires: "session.builtin_completed.tool_gate_open"
+      requires: "memory.builtin_completed.tool_gate_open"
   - forget_pending_request:
-      requires: "session.builtin_completed.tool_gate_open"
+      requires: "memory.builtin_completed.tool_gate_open"
 ---
 
 :::ordered_block id=sequence
@@ -20,18 +18,18 @@ steps:
 
     noop: true
     next:
-      - if: "session.project.handoff_to_agent or session.project.chat_ended"
+      - if: "memory.project.handoff_to_agent or memory.project.chat_ended"
         then: await_member
 
       - else: unlock_verify
 
   - id: await_member
 
-    action: action_listen
+    execute_tool: listen
     next: END
 
-  # A block that ends with action_listen ends the turn before the wrap-up asks. The wrap-up then
-  # starts at the member's next message, which is a new request: end here, and the model routes it.
+  # A block that ends with listen ends the turn before the wrap-up asks. The wrap-up then starts at
+  # the member's next message, which is a new request: skip the question, and the model routes it.
   - id: unlock_verify
 
     set_memory:
@@ -54,10 +52,17 @@ steps:
     set_memory:
       tool_gate_open: false
     next:
-      - if: "session.builtin_completed.unhandled_message"
-        then: END
+      - if: "memory.builtin_completed.unhandled_message"
+        then: route_request
 
       - else: prompt_proceed
+
+  # A step for the model, not END: a block that ends in silence ends the turn without a reply.
+  - id: route_request
+
+    instructions: >
+      The member's message is a new request. Start the skill that covers it.
+    next: END
 
   - id: prompt_proceed
 
@@ -67,7 +72,7 @@ steps:
       Does the member want help with something else? When they name a task, set this to true and
       start the skill of that task.
     next:
-      - if: "session.builtin_completed.wants_to_continue"
+      - if: "memory.builtin_completed.wants_to_continue"
         then: extra_help
 
       - else: go_satisfaction

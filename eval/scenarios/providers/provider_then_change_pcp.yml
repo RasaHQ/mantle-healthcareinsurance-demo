@@ -2,7 +2,7 @@ scenario:
   name: "[provider.then_change_pcp] From a provider search to a PCP change"
 
   setup:
-    initial_slots:
+    initial_memory:
       member_id: "m1001"
       client_surface: "web"
       hours_profile: "always_open"

@@ -1,5 +1,5 @@
 responses:
   utter_hello:
-    - condition: "session.project.first_name_on_file"
-      text: "Hi {session.project.first_name_on_file}! What can I help you with today?"
+    - condition: "memory.project.first_name_on_file"
+      text: "Hi {memory.project.first_name_on_file}! What can I help you with today?"
     - text: "Hi there! What can I help you with today?"

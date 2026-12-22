@@ -2,7 +2,7 @@ scenario:
   name: "[provider.not_accepting] A doctor who is not accepting new patients"
 
   setup:
-    initial_slots:
+    initial_memory:
       member_id: "m1002"
       client_surface: "web"
       hours_profile: "always_open"

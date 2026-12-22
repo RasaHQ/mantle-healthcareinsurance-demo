@@ -9,16 +9,12 @@ description: >
   topic), and not drugs (the drug topic).
 precondition: membership_known
 
-complete_when:
-  criteria:
-    - "The assistant sent a reply that answers the member's question about an extra benefit from extra_benefit_facts, during this skill run."
-
 # The note tool is block-only. The facts tool is offered only after the block noted the texts.
 tool_constraints:
   - note_benefit_text:
-      requires: "session.supplemental_benefits.tool_gate_open"
+      requires: "memory.supplemental_benefits.tool_gate_open"
   - extra_benefit_facts:
-      requires: "session.supplemental_benefits.facts_ready"
+      requires: "memory.supplemental_benefits.facts_ready"
 ---
 
 Help the member with the extra benefits of their plan.

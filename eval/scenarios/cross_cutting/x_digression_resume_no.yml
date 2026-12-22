@@ -2,7 +2,7 @@ scenario:
   name: "[x.digression_resume_no] A digression during the ID card question, then no resume"
 
   setup:
-    initial_slots:
+    initial_memory:
       member_id: "m1004"
       client_surface: "web"
       hours_profile: "always_open"

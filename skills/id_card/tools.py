@@ -18,16 +18,16 @@ from lib.member_data import member_record
 @tool(description="Block step of the ID card skill: reads the mailing address on file. Takes no arguments.")
 async def load_address(context: ToolContext = None) -> ToolResult:
     record = member_record(context)
-    context.memory.set("mailing_address", record["mailing_address"] if record else None)
+    context.memory.set("id_card.mailing_address", record["mailing_address"] if record else None)
     return ToolResult()
 
 
 @tool(description="Block step of the ID card skill: orders a new card, after the member's yes. Takes no arguments.")
 async def order_card(context: ToolContext = None) -> ToolResult:
-    if context.memory.get("address_reply") != "yes" or member_record(context) is None:
+    if context.memory.get("id_card.address_reply") != "yes" or member_record(context) is None:
         return ToolResult(llm_response={"error": "order refused: the address was not confirmed"})
     reference = "CARD-" + uuid.uuid4().hex[:8].upper()
-    context.memory.set("order_reference", reference)
+    context.memory.set("id_card.order_reference", reference)
     return ToolResult(llm_response={"ordered": True, "reference": reference})
 
 

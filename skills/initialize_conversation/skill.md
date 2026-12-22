@@ -6,16 +6,15 @@ description: >
   first name and asked nothing. A visitor is asked whether they are a member or shopping for a
   plan, and which plan they ask about. Run again as the resolver of the precondition, it skips
   the greeting and asks only what is still unknown.
-hidden: true
-
+llm_invokable: false
 # Block-only tools: the gate is open only while the block runs them, so the model is never offered them.
 tool_constraints:
   - load_member_record:
-      requires: "session.initialize_conversation.tool_gate_open"
+      requires: "memory.initialize_conversation.tool_gate_open"
   - remember_pending_request:
-      requires: "session.initialize_conversation.tool_gate_open"
+      requires: "memory.initialize_conversation.tool_gate_open"
   - store_opener_replies:
-      requires: "session.initialize_conversation.tool_gate_open"
+      requires: "memory.initialize_conversation.tool_gate_open"
 ---
 
 :::ordered_block id=sequence
@@ -24,7 +23,7 @@ steps:
 
     noop: true
     next:
-      - if: "session.project.opener_done"
+      - if: "memory.project.opener_done"
         then: unlock_store
 
       - else: unlock_fetch
@@ -49,7 +48,7 @@ steps:
 
   - id: say_hello_first
 
-    action: utter_greet_member
+    utter: utter_greet_member
     next: require_member_status
 
   # A later run, as the precondition's resolver: the member's latest message is the parked
@@ -77,8 +76,8 @@ steps:
     noop: true
     next:
       - if: >-
-          not session.project.membership and (not session.initialize_conversation.membership_reply
-          or session.initialize_conversation.membership_reply == 'unclear')
+          not memory.project.membership and (not memory.initialize_conversation.membership_reply
+          or memory.initialize_conversation.membership_reply == 'unclear')
         then: wipe_membership
 
       - else: require_plan_type
@@ -94,7 +93,7 @@ steps:
     collect: membership_reply
     utterance: utter_ask_membership
     next:
-      - if: "session.initialize_conversation.membership_reply == 'unclear'"
+      - if: "memory.initialize_conversation.membership_reply == 'unclear'"
         then: wipe_membership
 
       - else: require_plan_type
@@ -104,8 +103,8 @@ steps:
     noop: true
     next:
       - if: >-
-          session.project.plan_type or (session.initialize_conversation.plan_reply
-          and session.initialize_conversation.plan_reply != 'unclear')
+          memory.project.plan_type or (memory.initialize_conversation.plan_reply
+          and memory.initialize_conversation.plan_reply != 'unclear')
         then: unlock_store_replies
 
       - else: reset_plan_type
@@ -121,7 +120,7 @@ steps:
     collect: plan_reply
     utterance: utter_ask_plan
     next:
-      - if: "session.initialize_conversation.plan_reply == 'unclear'"
+      - if: "memory.initialize_conversation.plan_reply == 'unclear'"
         then: reset_plan_type
 
       - else: unlock_store_replies
@@ -138,21 +137,11 @@ steps:
     execute_tool: store_opener_replies
     next: relock_store_replies
 
-  # A question in this run: end here, so session start can say how it can help, or the parked
-  # skill can start. Nothing asked: the turn waits for the member's first question.
+  # End here: session start says how it can help or waits, or the parked skill starts.
   - id: relock_store_replies
 
     set_memory:
       tool_gate_open: false
-    next:
-      - if: "session.initialize_conversation.plan_reply"
-        then: END
-
-      - else: await_member
-
-  - id: await_member
-
-    action: action_listen
     next: END
 
 :::

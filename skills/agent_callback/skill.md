@@ -4,15 +4,14 @@ description: >
   A call from a licensed agent about the plan options during an enrollment period - offered to a
   member who wants to switch plans. Asks whether the member wants the call, then the phone number,
   then books it. Called by enrollment_changes only.
-hidden: true
-
+llm_invokable: false
 # Block-only tool. The booking also requires the member's yes and a valid phone number.
 tool_constraints:
   - book_callback:
       requires: >-
-        session.agent_callback.tool_gate_open
-        and session.agent_callback.wants_callback == 'yes'
-        and session.agent_callback.phone_number
+        memory.agent_callback.tool_gate_open
+        and memory.agent_callback.wants_callback == 'yes'
+        and memory.agent_callback.phone_number
 ---
 
 :::ordered_block id=sequence
@@ -30,14 +29,14 @@ steps:
     ask_before_filling: true
     utterance: utter_ask_wants_callback
     next:
-      - if: "session.agent_callback.wants_callback == 'yes'"
+      - if: "memory.agent_callback.wants_callback == 'yes'"
         then: unlock_phone_no
 
       - else: send_denied_call
 
   - id: send_denied_call
 
-    action: utter_what_else
+    utter: utter_what_else
     next: END
 
   # A free-text question. The post-write tool checks the number, and rejects it with a reason;
@@ -75,7 +74,7 @@ steps:
 
   - id: send_booked
 
-    action: utter_callback_booked
+    utter: utter_callback_booked
     next: END
 
 :::

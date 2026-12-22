@@ -33,7 +33,7 @@ async def detect_unhandled_message(context: ToolContext = None) -> ToolResult:
             if unhandled_message:
                 break
             started_after_message = True
-    context.memory.set("unhandled_message", unhandled_message)
+    context.memory.set("builtin_completed.unhandled_message", unhandled_message)
     return ToolResult()
 
 

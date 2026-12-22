@@ -11,7 +11,7 @@ description: >
 steps:
   - id: send
 
-    action: utter_language_assistance
+    utter: utter_language_assistance
     next: go_transfer
 
   - id: go_transfer

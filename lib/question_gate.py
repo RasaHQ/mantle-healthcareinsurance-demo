@@ -51,8 +51,8 @@ def answered_after_opening(context: Any, gate: str) -> bool:
 
 def keep_reply(context: Any, skill_id: str, field: str) -> ToolResult:
     """The body of `run_after_setting_<field>`: keep the answer, or roll the write back."""
-    gate = f"{field}{GATE_SUFFIX}"
-    if not context.memory.get(gate) or not answered_after_opening(context, f"{skill_id}.{gate}"):
+    gate = f"{skill_id}.{field}{GATE_SUFFIX}"
+    if not context.memory.get(gate) or not answered_after_opening(context, gate):
         return ToolResult(
             llm_response={
                 "error": (
@@ -62,4 +62,4 @@ def keep_reply(context: Any, skill_id: str, field: str) -> ToolResult:
             }
         )
     context.memory.set(gate, False)
-    return ToolResult(llm_response={"recorded": {field: context.memory.get(field)}})
+    return ToolResult(llm_response={"recorded": {field: context.memory.get(f"{skill_id}.{field}")}})

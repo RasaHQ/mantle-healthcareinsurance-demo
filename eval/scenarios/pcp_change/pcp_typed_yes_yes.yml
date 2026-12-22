@@ -2,7 +2,7 @@ scenario:
   name: "[pcp.typed_yes_yes] A PCP change happens only after two confirmations"
 
   setup:
-    initial_slots:
+    initial_memory:
       member_id: "m1001"
       client_surface: "web"
       hours_profile: "always_open"

@@ -2,7 +2,7 @@ scenario:
   name: "[csat.message_after_chat_ended] A message after the chat ended"
 
   setup:
-    initial_slots:
+    initial_memory:
       member_id: "m1003"
       client_surface: "web"
       hours_profile: "always_open"

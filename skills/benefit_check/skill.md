@@ -9,14 +9,10 @@ description: >
   drugs (the drug topic); and not the status of a claim or a prior authorization.
 precondition: membership_known
 
-complete_when:
-  criteria:
-    - "The assistant sent a reply that answers the member's question about a medical service from the result of check_benefit, or offered a person, during this skill run."
-
 # The lookup is offered only after a block recorded that the member named a service or a code.
 tool_constraints:
   - check_benefit:
-      requires: "session.benefit_check.service_given"
+      requires: "memory.benefit_check.service_given"
 ---
 
 Help the member find out what a medical service costs on their plan. The member's plan comes from their session; never ask for a member ID.
@@ -44,10 +40,10 @@ steps:
 
     noop: true
     next:
-      - if: "session.benefit_check.ask_count >= 2"
+      - if: "memory.benefit_check.ask_count >= 2"
         then: go_propose
 
-      - if: "session.benefit_check.ask_count == 1"
+      - if: "memory.benefit_check.ask_count == 1"
         then: prompt_repeat
 
       - else: prompt_initial
@@ -66,12 +62,12 @@ steps:
 
   - id: prompt
 
-    action: utter_ask_service
+    utter: utter_ask_service
     next: await_member
 
   - id: await_member
 
-    action: action_listen
+    execute_tool: listen
     next: END
 
   - id: go_propose
@@ -85,7 +81,7 @@ steps:
 steps:
   - id: send_propose
 
-    action: utter_benefit_offer_person
+    utter: utter_benefit_offer_person
     next: go_transfer
 
   - id: go_transfer

@@ -33,4 +33,4 @@ async def extra_benefit_facts(context: ToolContext = None) -> ToolResult:
         extra["otc_balance_this_quarter"] = record["otc_balance_this_quarter"]
     else:
         extra["otc_balance_this_quarter"] = "Not available: the person is not signed in."
-    return ToolResult(llm_response=facts_payload(context, authored_texts=authored_notes(context), **extra))
+    return ToolResult(llm_response=facts_payload(context, authored_texts=authored_notes(context, TEXTS), **extra))

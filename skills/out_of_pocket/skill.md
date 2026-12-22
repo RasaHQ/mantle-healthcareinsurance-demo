@@ -7,10 +7,6 @@ description: >
   my premium paid?" or "Have I hit the drug cap yet?". Not the cost of one service (the medical
   benefit topic) or one drug (the drug topic).
 precondition: membership_known
-
-complete_when:
-  criteria:
-    - "The assistant sent a reply that answers the member's question about their costs from my_costs, during this skill run."
 ---
 
 Help the member with their costs for the year.

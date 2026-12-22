@@ -16,7 +16,7 @@ _PHONE = re.compile(r"^\+?\d{7,15}$")
 
 @tool(description="Block step of the callback: books the call. Takes no arguments.")
 async def book_callback(context: ToolContext = None) -> ToolResult:
-    context.memory.set("callback_booked", True)
+    context.memory.set("agent_callback.callback_booked", True)
     return ToolResult(llm_response={"booked": True})
 
 
@@ -27,7 +27,7 @@ async def run_after_setting_wants_callback(context: ToolContext = None) -> ToolR
 
 @tool(description="Runs after phone_number is set: keeps only a valid number given in answer to the question.")
 async def run_after_setting_phone_number(context: ToolContext = None) -> ToolResult:
-    raw = str(context.memory.get("phone_number") or "")
+    raw = str(context.memory.get("agent_callback.phone_number") or "")
     number = re.sub(r"[\s\-().]", "", raw)
     if not _PHONE.match(number):
         # Reject before the gate: the question stays open, and the step asks again.

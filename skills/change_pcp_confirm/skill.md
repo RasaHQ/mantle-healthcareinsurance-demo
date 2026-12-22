@@ -3,19 +3,18 @@ name: Change PCP Confirm
 description: >
   The PCP change - says which doctor becomes the member's PCP and from when, asks the member to
   continue, asks them to confirm, then makes the change. Linked by change_pcp only.
-hidden: true
-
+llm_invokable: false
 # Block-only tools. The change also requires both of the member's yes answers, so it cannot run from
 # any other path, also not from the block when an answer is missing.
 tool_constraints:
   - prepare_pcp_change:
-      requires: "session.change_pcp_confirm.tool_gate_open"
+      requires: "memory.change_pcp_confirm.tool_gate_open"
   - submit_pcp_change:
       requires: >-
-        session.change_pcp_confirm.tool_gate_open
-        and session.change_pcp_confirm.proceed_reply == 'yes'
-        and session.change_pcp_confirm.confirm_reply == 'yes'
-        and not session.change_pcp_confirm.change_reference
+        memory.change_pcp_confirm.tool_gate_open
+        and memory.change_pcp_confirm.proceed_reply == 'yes'
+        and memory.change_pcp_confirm.confirm_reply == 'yes'
+        and not memory.change_pcp_confirm.change_reference
 ---
 
 :::ordered_block id=sequence
@@ -36,7 +35,7 @@ steps:
     set_memory:
       tool_gate_open: false
     next:
-      - if: "session.change_pcp_confirm.new_pcp_name"
+      - if: "memory.change_pcp_confirm.new_pcp_name"
         then: send_change
 
       - else: send_failure
@@ -45,7 +44,7 @@ steps:
   # unclear answer, ends the change.
   - id: send_change
 
-    action: utter_pcp_change_summary
+    utter: utter_pcp_change_summary
     next: begin_proceed
 
   - id: begin_proceed
@@ -67,10 +66,10 @@ steps:
     ask_before_filling: true
     utterance: utter_ask_pcp_continue
     next:
-      - if: "session.change_pcp_confirm.proceed_reply == 'yes'"
+      - if: "memory.change_pcp_confirm.proceed_reply == 'yes'"
         then: begin_confirmation
 
-      - if: "session.change_pcp_confirm.proceed_reply == 'no' or session.change_pcp_confirm.reasked"
+      - if: "memory.change_pcp_confirm.proceed_reply == 'no' or memory.change_pcp_confirm.reasked"
         then: send_kept
 
       - else: reprompt_proceed
@@ -101,10 +100,10 @@ steps:
     ask_before_filling: true
     utterance: utter_ask_pcp_confirm
     next:
-      - if: "session.change_pcp_confirm.confirm_reply == 'yes'"
+      - if: "memory.change_pcp_confirm.confirm_reply == 'yes'"
         then: unlock_commit
 
-      - if: "session.change_pcp_confirm.confirm_reply == 'no' or session.change_pcp_confirm.reasked"
+      - if: "memory.change_pcp_confirm.confirm_reply == 'no' or memory.change_pcp_confirm.reasked"
         then: send_kept
 
       - else: reprompt_confirmation
@@ -131,24 +130,24 @@ steps:
     set_memory:
       tool_gate_open: false
     next:
-      - if: "session.change_pcp_confirm.change_reference"
+      - if: "memory.change_pcp_confirm.change_reference"
         then: send_done
 
       - else: send_failure
 
   - id: send_done
 
-    action: utter_pcp_change_done
+    utter: utter_pcp_change_done
     next: END
 
   - id: send_kept
 
-    action: utter_pcp_change_kept
+    utter: utter_pcp_change_kept
     next: END
 
   - id: send_failure
 
-    action: utter_pcp_change_error
+    utter: utter_pcp_change_error
     next: go_transfer
 
   - id: go_transfer

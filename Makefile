@@ -32,7 +32,7 @@ status:           ## Show the model that the server runs
 e2e:              ## Run the scripted end-to-end tests against the newest model; results go to eval/results/e2e/
 	$(RASA) test e2e tests/e2e -o eval/results/e2e/e2e_results.yml
 
-unit:             ## Run the unit tests of lib/ (needs pytest)
+unit:             ## Run the unit tests of lib/, hooks.py and the eval tools (needs pytest)
 	$(PYTHON) -m pytest tests/unit -q
 
 eval:             ## Run the scenario suite against the running server, then the grounding judge

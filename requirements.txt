@@ -1,1 +1,1 @@
-rasa-pro[monitoring]==3.22.0.dev3
+rasa-pro[monitoring]==3.23.0

@@ -2,7 +2,7 @@ scenario:
   name: "[extras.otc_visitor] A visitor asks for an OTC balance"
 
   setup:
-    initial_slots:
+    initial_memory:
       client_surface: "web"
       hours_profile: "always_open"
 

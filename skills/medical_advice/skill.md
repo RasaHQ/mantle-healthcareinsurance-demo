@@ -13,12 +13,12 @@ description: >
 steps:
   - id: send
 
-    action: utter_no_medical_advice
+    utter: utter_no_medical_advice
     next: await_member
 
   - id: await_member
 
-    action: action_listen
+    execute_tool: listen
     next: END
 
 :::

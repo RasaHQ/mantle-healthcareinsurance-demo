@@ -1,13 +1,11 @@
 ---
 name: Satisfaction Rating
 description: "Asks how the conversation was (csat_score), thanks the member, then ends the chat."
-routing:
-  engine_managed: true
 
 # Block-only tool: the gate is open only while the block runs it.
 tool_constraints:
   - close_chat:
-      requires: "session.builtin_customer_satisfaction.tool_gate_open"
+      requires: "memory.builtin_customer_satisfaction.tool_gate_open"
 ---
 
 :::ordered_block id=sequence
@@ -32,7 +30,7 @@ steps:
 
   - id: send_gratitude
 
-    action: utter_thanks_for_rating
+    utter: utter_thanks_for_rating
     next: unlock_finish
 
   - id: unlock_finish
@@ -54,7 +52,7 @@ steps:
 
   - id: await_member
 
-    action: action_listen
+    execute_tool: listen
     next: END
 
 :::

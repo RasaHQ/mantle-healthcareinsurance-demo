@@ -37,7 +37,7 @@ async def pick_new_pcp(name: str, context: ToolContext = None) -> ToolResult:
     if record["pcp"] in matches:
         return ToolResult(llm_response={"can_be_pcp": False, "reason": "This doctor is already the member's PCP."})
     if len(usable) == 1:
-        context.memory.set("new_pcp_id", usable[0]["provider_id"])
+        context.memory.set("change_pcp.new_pcp_id", usable[0]["provider_id"])
         return ToolResult(llm_response={"can_be_pcp": True, "doctor": usable[0]})
     if len(usable) > 1:
         return ToolResult(llm_response={"can_be_pcp": False, "reason": "More than one doctor matches. Ask which one.", "matches": usable})

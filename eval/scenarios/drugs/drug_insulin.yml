@@ -2,7 +2,7 @@ scenario:
   name: "[drug.insulin] Insulin costs no more than $35 a month"
 
   setup:
-    initial_slots:
+    initial_memory:
       member_id: "m1004"
       client_surface: "web"
       hours_profile: "always_open"

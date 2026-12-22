@@ -2,7 +2,7 @@ scenario:
   name: "[x.multi_intent_card_pcp] An ID card and a PCP change in one message"
 
   setup:
-    initial_slots:
+    initial_memory:
       member_id: "m1001"
       client_surface: "web"
       hours_profile: "always_open"

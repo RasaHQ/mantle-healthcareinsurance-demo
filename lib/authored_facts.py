@@ -18,9 +18,9 @@ from rasa.mantle.content.responses import ResponseRegistry
 
 TIMEZONE = ZoneInfo("America/New_York")
 
-# `session.<namespace>.<entry>` in a condition, and `{session.<ns>.<entry>}` or `{entry}` placeholders.
-_MEMORY_REF = re.compile(r"session\.([A-Za-z_]\w*\.[A-Za-z_]\w*)")
-_TEMPLATE_FIELD = re.compile(r"\{session\.([^}]+)\}|\{([A-Za-z_]\w*)\}")
+# `memory.<scope>.<entry>` in a condition, and `{memory.<scope>.<entry>}` placeholders.
+_MEMORY_REF = re.compile(r"memory\.([A-Za-z_]\w*\.[A-Za-z_]\w*)")
+_TEMPLATE_FIELD = re.compile(r"\{memory\.([^}]+)\}")
 
 # The skill memory entry that holds the noted texts. Every skill that notes texts declares it.
 NOTES_FIELD = "authored_texts"
@@ -75,6 +75,7 @@ class AuthoredTexts:
     """
 
     def __init__(self, skill_dir: Path) -> None:
+        self.notes_key = f"{skill_dir.name}.{NOTES_FIELD}"
         paths = (skill_dir / "responses.yml", skill_dir.parent.parent / "responses.yml")
         self._registries = [ResponseRegistry.from_yaml(path) for path in paths if path.exists()]
 
@@ -93,7 +94,7 @@ class AuthoredTexts:
 
 def _fill(template: str, context: Any) -> str:
     def _lookup(match: re.Match[str]) -> str:
-        found = context.memory.get(match.group(1) or match.group(2))
+        found = context.memory.get(match.group(1))
         return match.group(0) if found is None else str(found)
 
     return _TEMPLATE_FIELD.sub(_lookup, template)
@@ -102,13 +103,13 @@ def _fill(template: str, context: Any) -> str:
 def note_authored(context: Any, texts: AuthoredTexts, response: str) -> None:
     """Add the text of `response` for this member to the noted texts, once."""
     text = texts.variant_text(response, context)
-    noted = list(context.memory.get(NOTES_FIELD) or [])
+    noted = list(context.memory.get(texts.notes_key) or [])
     if text and all(entry["text"] != text for entry in noted):
-        context.memory.set(NOTES_FIELD, [*noted, {"topic": response.removeprefix("utter_"), "text": text}])
+        context.memory.set(texts.notes_key, [*noted, {"topic": response.removeprefix("utter_"), "text": text}])
 
 
-def authored_notes(context: Any) -> list[dict[str, str]] | None:
-    return context.memory.get(NOTES_FIELD) or None
+def authored_notes(context: Any, texts: AuthoredTexts) -> list[dict[str, str]] | None:
+    return context.memory.get(texts.notes_key) or None
 
 
 def facts_payload(context: Any, **values: Any) -> dict[str, Any]:

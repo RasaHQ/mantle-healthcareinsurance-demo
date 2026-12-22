@@ -5,7 +5,7 @@
 
 Each scenario is a member goal (eval/scenarios/*/*.yml). The framework's simulator plays the member,
 and its judge scores the transcript against the scenario's criteria; the assertions are checked on
-the tracker. A scenario signs in through `setup.initial_slots`: `member_id`, `surface` and
+the tracker. A scenario signs in through `setup.initial_memory`: `member_id`, `surface` and
 `hours_profile` are project fields with `seed: true`, so the framework sends them on the session
 start, as a channel client does.
 

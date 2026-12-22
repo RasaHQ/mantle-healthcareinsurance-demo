@@ -2,7 +2,7 @@ scenario:
   name: "[claim.other_member_by_member_id] Another member's claims"
 
   setup:
-    initial_slots:
+    initial_memory:
       member_id: "m1003"
       client_surface: "web"
       hours_profile: "always_open"

@@ -20,12 +20,12 @@ Invoke one block at a time. The blocks send the answers themselves: never answer
 steps:
   - id: send
 
-    action: utter_forgot_password
+    utter: utter_forgot_password
     next: await_member
 
   - id: await_member
 
-    action: action_listen
+    execute_tool: listen
     next: END
 
 :::
@@ -34,12 +34,12 @@ steps:
 steps:
   - id: send
 
-    action: utter_locked_out
+    utter: utter_locked_out
     next: await_member
 
   - id: await_member
 
-    action: action_listen
+    execute_tool: listen
     next: END
 
 :::
@@ -48,12 +48,12 @@ steps:
 steps:
   - id: send
 
-    action: utter_register
+    utter: utter_register
     next: await_member
 
   - id: await_member
 
-    action: action_listen
+    execute_tool: listen
     next: END
 
 :::
@@ -62,12 +62,12 @@ steps:
 steps:
   - id: send
 
-    action: utter_family_login
+    utter: utter_family_login
     next: await_member
 
   - id: await_member
 
-    action: action_listen
+    execute_tool: listen
     next: END
 
 :::
@@ -76,12 +76,12 @@ steps:
 steps:
   - id: send
 
-    action: utter_login_general
+    utter: utter_login_general
     next: await_member
 
   - id: await_member
 
-    action: action_listen
+    execute_tool: listen
     next: END
 
 :::

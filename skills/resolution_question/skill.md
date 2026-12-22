@@ -3,7 +3,7 @@ name: Resolution Question
 description: >
   The resolution question when the member is done - "Did I answer your question today?" - and
   the offer of a person after a no. The thanks_reply and farewell skills call it.
-hidden: true
+llm_invokable: false
 ---
 
 :::ordered_block id=sequence
@@ -31,13 +31,13 @@ steps:
     ask_before_filling: true
     utterance: utter_ask_question_answered
     next:
-      - if: "session.resolution_question.resolved_reply == 'yes'"
+      - if: "memory.resolution_question.resolved_reply == 'yes'"
         then: replied_affirmed
 
-      - if: "session.resolution_question.resolved_reply == 'no'"
+      - if: "memory.resolution_question.resolved_reply == 'no'"
         then: replied_denied
 
-      - if: "session.resolution_question.reasked"
+      - if: "memory.resolution_question.reasked"
         then: replied_vague
 
       - else: reprompt_prompt

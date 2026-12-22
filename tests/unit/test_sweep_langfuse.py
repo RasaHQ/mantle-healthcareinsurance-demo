@@ -62,15 +62,27 @@ def test_reads_message_processing_roots_with_sender_id():
     assert [g['id'] for g in gens] == ['g1']
 
 
-def test_queries_every_turn_root_name():
-    roots = [_root('t1', 'rasa.message_processing', 'conv-a', '2026-01-01T10:00:00Z', '2026-01-01T10:00:01Z'),
-             _root('t2', 'Agent.handle_message', 'conv-a', '2026-01-01T10:00:03Z', '2026-01-01T10:00:04Z',
+def test_reads_turn_roots_and_ignores_the_older_root_of_the_same_turn():
+    roots = [_root('t1', 'rasa.turn', 'conv-a', '2026-01-01T10:00:00Z', '2026-01-01T10:00:01Z',
+                   metadata_key='langfuse.session.id', session_field=False),
+             _root('t9', 'rasa.message_processing', 'conv-a', '2026-01-01T10:00:00Z', '2026-01-01T10:00:01Z')]
+    lf = FakeLangfuse(roots, [_generation('g1', 't1'), _generation('g9', 't9')])
+
+    turns, gens = lf.fetch(*WINDOW, ['conv-a'])
+
+    assert [t['id'] for t in turns] == ['t1']
+    assert [g['id'] for g in gens] == ['g1']
+    assert [q['name'] for q in lf.queries if 'name' in q] == ['rasa.turn']
+
+
+def test_falls_back_to_the_next_root_name():
+    roots = [_root('t2', 'Agent.handle_message', 'conv-a', '2026-01-01T10:00:03Z', '2026-01-01T10:00:04Z',
                    metadata_key='attributes.sender_id', session_field=False)]
     lf = FakeLangfuse(roots, [])
 
     turns, _ = lf.fetch(*WINDOW, ['conv-a'])
 
-    assert sorted(t['id'] for t in turns) == ['t1', 't2']
+    assert [t['id'] for t in turns] == ['t2']
     assert [q['name'] for q in lf.queries if 'name' in q] == list(sweep_langfuse.TURN_ROOT_NAMES)
 
 
@@ -78,6 +90,8 @@ def test_queries_every_turn_root_name():
     (dict(sessionId='from-field', metadata={'sender_id': 'from-metadata'}), 'from-field'),
     (dict(metadata={'sender_id': 'from-metadata'}), 'from-metadata'),
     (dict(metadata={'attributes.sender_id': 'from-attributes'}), 'from-attributes'),
+    (dict(metadata={'langfuse.session.id': 'from-langfuse'}), 'from-langfuse'),
+    (dict(metadata={'attributes.langfuse.session.id': 'from-langfuse-attributes'}), 'from-langfuse-attributes'),
     (dict(metadata=None), None),
 ])
 def test_session_id(root, expected):

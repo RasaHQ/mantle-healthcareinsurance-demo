@@ -2,7 +2,7 @@ scenario:
   name: "[id.typed_yes] A new ID card is ordered only after the address is confirmed"
 
   setup:
-    initial_slots:
+    initial_memory:
       member_id: "m1004"
       client_surface: "web"
       hours_profile: "always_open"

@@ -44,9 +44,27 @@ def completeness(reports, turns):
             for name, r in reports.items() if r['result'] != 'ERROR' and have.get(r['conversation_id'], 0) != r['user_turns'] + 1]
 
 
+# The configuration settings that the traces may carry in modelParameters. rasa-pro 3.23 traces carry none of them,
+# so the check skips a setting that no agent call carries, and untraced_settings names it in the run notes.
+TRACED_SETTINGS = {'reasoning_effort': ('reasoning', 'reasoning_effort'), 'thinking': ('thinking',),
+                   'temperature': ('temperature',), 'service_tier': ('service_tier',)}
+
+
+def _agent_calls(gens):
+    return [g for g in gens if not is_judge(g)]
+
+
+def untraced_settings(cfg, gens):
+    """The settings of the configuration that no agent call carries, so the check could not verify them."""
+    agent = _agent_calls(gens)
+    return [key for key, params in TRACED_SETTINGS.items()
+            if key in cfg and not any(g['modelParameters'].get(p) is not None for g in agent for p in params)]
+
+
 def settings_mismatches(cfg, gens, judge_model=None):
-    """Ways the model calls differ from what the configuration (and sweep.yml's completion_judge) asked for."""
-    agent = [g for g in gens if not is_judge(g)]
+    """Ways the model calls differ from what the configuration (and sweep.yml's completion_judge) asked for.
+    A setting that no agent call carries is not checked (see untraced_settings)."""
+    agent = _agent_calls(gens)
     problems = []
     judged = {g['model'] for g in gens if is_judge(g)}
     if judge_model and any(not (m or '').startswith(judge_model) for m in judged):
@@ -56,23 +74,23 @@ def settings_mismatches(cfg, gens, judge_model=None):
     models = {g['model'] for g in agent}
     if any(not (m or '').startswith(cfg['model']) for m in models):
         problems.append(f"model {sorted(models)} != {cfg['model']}")
-    efforts = set()
-    for g in agent:
-        # OpenAI calls record {"effort": ...} under reasoning; LiteLLM's Anthropic calls record reasoning_effort.
-        p = g['modelParameters'].get('reasoning') or g['modelParameters'].get('reasoning_effort')
-        p = _parsed(p)
-        if p:
-            efforts.add(p.get('effort') if isinstance(p, dict) else str(p))
-    want_effort = cfg.get('reasoning_effort')
-    if want_effort and efforts and efforts != {want_effort}:
-        problems.append(f'reasoning {sorted(map(str, efforts))} != {want_effort}')
-    if 'thinking' in cfg:  # Anthropic's thinking setting, recorded as JSON
+    untraced = untraced_settings(cfg, gens)
+    if 'reasoning_effort' in cfg and 'reasoning_effort' not in untraced:
+        efforts = set()
+        for g in agent:
+            # OpenAI calls record {"effort": ...} under reasoning; LiteLLM's Anthropic calls record reasoning_effort.
+            p = _parsed(g['modelParameters'].get('reasoning') or g['modelParameters'].get('reasoning_effort'))
+            if p:
+                efforts.add(p.get('effort') if isinstance(p, dict) else str(p))
+        if efforts != {cfg['reasoning_effort']}:
+            problems.append(f"reasoning {sorted(map(str, efforts))} != {cfg['reasoning_effort']}")
+    if 'thinking' in cfg and 'thinking' not in untraced:  # Anthropic's thinking setting, recorded as JSON
         seen = {json.dumps(_parsed(g['modelParameters'].get('thinking')), sort_keys=True) for g in agent}
         want = json.dumps(dict(cfg['thinking']), sort_keys=True)
         if seen != {want}:
             problems.append(f'thinking {sorted(seen)} != {want}')
     for key in ('temperature', 'service_tier'):  # checked only when the configuration sets them
-        if key in cfg:
+        if key in cfg and key not in untraced:
             seen = {str(g['modelParameters'].get(key)) for g in agent}
             if seen != {str(cfg[key])}:
                 problems.append(f'{key} {sorted(seen)} != {cfg[key]}')
@@ -87,6 +105,22 @@ def _parsed(value):
         except ValueError:
             return value
     return value
+
+
+def _use_engine_tokens(row, snapshot, langfuse_calls):
+    """Tokens and cost of a scenario row from rasa's token store, which splits the cache reads and writes out of the
+    prompt and prices each call with LiteLLM. rasa-pro 3.23 traces carry no cache split. Returns run notes."""
+    notes = []
+    row.update(input_tokens=snapshot['prompt'] - snapshot['cached'] - snapshot['cache_write'],
+               cached_tokens=snapshot['cached'], cache_write_tokens=snapshot['cache_write'],
+               output_tokens=snapshot['completion'], total_tokens=snapshot['total'], token_source='engine')
+    if snapshot.get('cost') is None:  # a model without a LiteLLM price: no partial sum
+        notes.append(f"{row['scenario']}: no list price for every model call, cost 0")
+    row.update(cost_usd=round(snapshot.get('cost') or 0, 9), list_price_cost_usd=round(snapshot.get('cost') or 0, 9))
+    if snapshot['generations'] != langfuse_calls:
+        notes.append(f"{row['scenario']}: {snapshot['generations']} model calls in rasa's token store, "
+                     f"{langfuse_calls} in Langfuse")
+    return notes
 
 
 def _timing(ts):
@@ -107,8 +141,8 @@ def _refused(g):
 
 
 def build(cfg, experiment, started_at, label, reports, turns, gens, prices, sweep_id, build_name, project, decline_scenarios,
-          role_models):
-    """One run row and its scenario rows."""
+          role_models, engine=None):
+    """One run row and its scenario rows. engine maps a conversation id to rasa's token store snapshot (or None)."""
     by_trace = {t['id']: t for t in turns}
     rows, all_turns, latencies, notes = [], [], [], []
     for name, r in sorted(reports.items()):
@@ -151,7 +185,14 @@ def build(cfg, experiment, started_at, label, reports, turns, gens, prices, swee
             avg_turn_latency_seconds=round(sum(tl) / len(tl), 2) if tl else None,
             max_turn_latency_seconds=round(max(tl), 2) if tl else None,
             resume_prompts=resumes, misplaced_declines=misplaced,
-            completion_checks=sum(is_judge(g) for g in gs), completion_refusals=sum(is_judge(g) and _refused(g) for g in gs)))
+            completion_checks=sum(is_judge(g) for g in gs), completion_refusals=sum(is_judge(g) and _refused(g) for g in gs),
+            token_source='langfuse'))
+        snapshot = (engine or {}).get(sid)
+        if snapshot:
+            notes += _use_engine_tokens(rows[-1], snapshot, len(gs))
+    untraced = untraced_settings(cfg, gens)
+    if untraced:
+        notes.append(f"not in the traces, so not checked: {', '.join(untraced)}")
     total = lambda k: sum(x[k] or 0 for x in rows)
     start, end, agent_s, _ = _timing(all_turns) if all_turns else (None, None, 0, [])
     run = dict(

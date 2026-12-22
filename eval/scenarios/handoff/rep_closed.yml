@@ -2,7 +2,7 @@ scenario:
   name: "[rep.closed] A request for a person outside the hours"
 
   setup:
-    initial_slots:
+    initial_memory:
       member_id: "m1001"
       client_surface: "web"
       hours_profile: "never_open"

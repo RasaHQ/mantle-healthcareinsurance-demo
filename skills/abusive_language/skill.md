@@ -7,12 +7,12 @@ description: The member insults the assistant or uses abusive language, without 
 steps:
   - id: send_calm
 
-    action: utter_abuse_reply
+    utter: utter_abuse_reply
     next: await_member
 
   - id: await_member
 
-    action: action_listen
+    execute_tool: listen
     next: END
 
 :::

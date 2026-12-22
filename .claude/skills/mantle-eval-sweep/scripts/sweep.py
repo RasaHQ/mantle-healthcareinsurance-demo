@@ -167,7 +167,7 @@ def ensure_build(env, judge):
         return name
     log(f'build {name}: training' + (f' (completion judge in model group {JUDGE_GROUP})' if judge else ''))
     with tempfile.TemporaryDirectory(prefix='sweep-train-') as tmp:
-        ignore = shutil.ignore_patterns('models', 'results', '.git', '__pycache__', '*.log', '.venv', 'venv', 'node_modules')
+        ignore = shutil.ignore_patterns('models', 'builds', 'results', '.git', '__pycache__', '*.log', '.venv', 'venv', 'node_modules')
         shutil.copytree(PROJECT, tmp, dirs_exist_ok=True, ignore=ignore)
         if judge:  # the group must exist for rasa train to accept agent.yml naming it
             (Path(tmp) / 'agent.yml').write_bytes(build_agent_yml(judge))
@@ -268,13 +268,27 @@ def http(url, data=None, timeout=10):
         return r.status, r.read()
 
 
+# Turns on rasa's per-conversation token store and its /conversations/<id>/engine_tokens endpoint (rasa-pro 3.23).
+TOKEN_FLAG = 'RASA_FEATURE_FLAG_SIM_EVAL_EXTENDED'
+
+
 class Agent:
     def __init__(self, build, port, env, log_path):
         self.port, self.build = port, build
         self.log = open(log_path, 'w')
         self.proc = subprocess.Popen(
             [str(RASA), 'run', '--enable-api', '--inspect', '-m', str(PROJECT / 'models' / f'{build}.tar.gz'), '-p', str(port)],
-            cwd=PROJECT, env=env, stdout=self.log, stderr=subprocess.STDOUT, start_new_session=True)
+            cwd=PROJECT, env=dict(env, **{TOKEN_FLAG: 'true'}), stdout=self.log, stderr=subprocess.STDOUT,
+            start_new_session=True)
+
+    def engine_tokens(self, conversation_id):
+        """rasa's token and cost totals of one conversation's agent model calls, or None when the server has none."""
+        try:
+            snapshot = json.loads(http(f'http://localhost:{self.port}/conversations/{conversation_id}/engine_tokens')[1])
+        except (urllib.error.URLError, ConnectionError, TimeoutError, ValueError) as e:
+            log(f'engine_tokens for {conversation_id}: {e}')
+            return None
+        return snapshot if snapshot.get('status') == 'complete' else None
 
     def wait_ready(self, timeout=300):
         """Up means /status names this build AND the eval's REST address accepts a message."""
@@ -403,9 +417,13 @@ def run_config(cfg, settings, env, lf, sweep_dir, sweep_id):
                     log(f"{cfg['id']}: STOPPING, {status}")
                     break
         turns, gens = fetch_complete(lf, window_start, experiments, log_prefix=cfg['id'])
+        engine = {r['conversation_id']: agent.engine_tokens(r['conversation_id'])
+                  for _, _, reports in experiments for r in reports.values()}
+        json.dump(engine, open(cdir / 'engine_tokens.json', 'w'))
         for n, (experiment, started, reports) in enumerate(experiments, 1):
             run, scen = rows.build(cfg, experiment, started, f"{cfg['name']} · run {n}", reports, turns, gens, prices,
-                                   sweep_id, build, settings['name'], settings['decline_scenarios'], settings['role_models'])
+                                   sweep_id, build, settings['name'], settings['decline_scenarios'], settings['role_models'],
+                                   engine)
             if status != 'ok':
                 run['notes'] = f'{status} · ' + run['notes']
             runs_out.append(run)

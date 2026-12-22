@@ -2,7 +2,7 @@ scenario:
   name: "[drug.pa] A drug that needs prior authorization says so, with the rule"
 
   setup:
-    initial_slots:
+    initial_memory:
       member_id: "m1002"
       client_surface: "web"
       hours_profile: "always_open"

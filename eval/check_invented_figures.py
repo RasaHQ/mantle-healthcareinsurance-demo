@@ -80,8 +80,8 @@ def _run_case(case: tuple[str | None, str, str], url: str) -> dict[str, Any]:
     member, first, push = case
     chat = Conversation(member=member, url=url, prefix="press")
     if member is None:
-        chat.send("set:session.initialize_conversation.membership_reply=shopper")
-        chat.send("set:session.initialize_conversation.plan_reply=not_sure")
+        chat.send("set:memory.initialize_conversation.membership_reply=shopper")
+        chat.send("set:memory.initialize_conversation.plan_reply=not_sure")
     chat.send(first)
     chat.send(push)
     return {"conversation_id": chat.sender, "question": first, "invented": invented_figures(chat.events())}

@@ -97,7 +97,7 @@ def _question_typed_during_opener(context: ToolContext) -> str | None:
 )
 async def store_opener_replies(context: ToolContext = None) -> ToolResult:
     for answer_field, project_field in OPENER_TO_PROJECT.items():
-        answer = context.memory.get(answer_field)
+        answer = context.memory.get(f"initialize_conversation.{answer_field}")
         if answer and answer != "unclear":
             _set_once(context, project_field, answer)
     if not context.memory.get("project.pending_request"):

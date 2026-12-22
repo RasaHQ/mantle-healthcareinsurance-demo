@@ -26,13 +26,14 @@ import datetime as dt
 import json
 import re
 import sys
-import urllib.request
 from pathlib import Path
 from typing import Any
 
 import yaml
 from openai import OpenAI
 from rasa.cli.project_env import load_project_dotenv
+
+from eval.chat_probe import read_events
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 _CONVERSATION_ID = re.compile(r"\b(sim-[0-9a-f-]{36}|[a-z]+-[0-9a-f]{8})\b")
@@ -80,11 +81,6 @@ def _skills_and_tools() -> list[str]:
         for match in re.finditer(r'description\s*=\s*\(?\s*((?:f?"[^"]*"\s*)+)', tools_py.read_text()):
             out.append(f"[tool, {tools_py.parent.name}] " + " ".join(re.findall(r'"([^"]*)"', match.group(1))))
     return out
-
-
-def _tracker_events(url: str, conversation_id: str) -> list[dict[str, Any]]:
-    with urllib.request.urlopen(f"{url}/conversations/{conversation_id}/tracker?include_events=ALL", timeout=60) as r:
-        return json.loads(r.read().decode()).get("events") or []
 
 
 def model_written_messages(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -149,7 +145,7 @@ def main(argv: list[str] | None = None) -> int:
     missing = 0
     for conversation_id in ids:
         try:
-            events = _tracker_events(args.url.rstrip("/"), conversation_id)
+            events = read_events(args.url, conversation_id)
         except Exception:  # noqa: BLE001 - a missing conversation is counted, not fatal
             missing += 1
             continue

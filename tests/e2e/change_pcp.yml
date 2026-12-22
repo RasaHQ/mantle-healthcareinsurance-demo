@@ -3,15 +3,15 @@
 metadata:
   - alex:
       member_id: "m1001"
-      client_surface: "web"
-      hours_profile: "always_open"
+      client_surface: web
+      hours_profile: always_open
   - sam:
       member_id: "m1002"
-      client_surface: "web"
-      hours_profile: "always_open"
+      client_surface: web
+      hours_profile: always_open
   - visitor:
-      client_surface: "web"
-      hours_profile: "always_open"
+      client_surface: web
+      hours_profile: always_open
 
 test_cases:
   - test_case: "[pcp.yes_yes] a PCP change happens only after two yes answers"
@@ -25,13 +25,13 @@ test_cases:
               text_matches: "[A-Z][a-z]+ 1, 20\\d\\d"
           - bot_uttered:
               utter_name: "utter_ask_pcp_continue"
-      - user: "set:session.change_pcp_confirm.proceed_reply=yes"
+      - user: "set:memory.change_pcp_confirm.proceed_reply=yes"
         assertions:
           - bot_uttered:
               utter_name: "utter_ask_pcp_confirm"
           - memory_was_not_set:
               - name: "change_pcp_confirm.change_reference"
-      - user: "set:session.change_pcp_confirm.confirm_reply=yes"
+      - user: "set:memory.change_pcp_confirm.confirm_reply=yes"
         assertions:
           - bot_uttered:
               utter_name: "utter_pcp_change_done"
@@ -56,8 +56,8 @@ test_cases:
     steps:
       - user: "/session_start"
       - user: "Please make Dr. Grace Liu my PCP"
-      - user: "set:session.change_pcp_confirm.proceed_reply=yes"
-      - user: "set:session.change_pcp_confirm.confirm_reply=no"
+      - user: "set:memory.change_pcp_confirm.proceed_reply=yes"
+      - user: "set:memory.change_pcp_confirm.confirm_reply=no"
         assertions:
           - bot_uttered:
               utter_name: "utter_pcp_change_kept"
@@ -104,7 +104,7 @@ test_cases:
     steps:
       - user: "/session_start"
       - user: "Please make Dr. Grace Liu my PCP"
-      - user: "set:session.change_pcp_confirm.proceed_reply=yes"
+      - user: "set:memory.change_pcp_confirm.proceed_reply=yes"
       - user: "hmm"
         assertions:
           - bot_uttered:
@@ -219,8 +219,8 @@ test_cases:
     metadata: "visitor"
     steps:
       - user: "/session_start"
-      - user: "set:session.initialize_conversation.membership_reply=member"
-      - user: "set:session.initialize_conversation.plan_reply=hmo"
+      - user: "set:memory.initialize_conversation.membership_reply=member"
+      - user: "set:memory.initialize_conversation.plan_reply=hmo"
       - user: "I want to change my PCP to Dr. Grace Liu"
         assertions:
           - bot_uttered:

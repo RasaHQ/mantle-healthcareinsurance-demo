@@ -7,12 +7,12 @@ description: The member only says hello, without a question or a request.
 steps:
   - id: send_hello
 
-    action: utter_hello
+    utter: utter_hello
     next: await_member
 
   - id: await_member
 
-    action: action_listen
+    execute_tool: listen
     next: END
 
 :::
