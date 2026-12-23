@@ -55,3 +55,22 @@ configs:
     model: claude-haiku-5-5
     thinking: {type: adaptive}
     output_config: {effort: medium}
+
+  - id: c04_haiku_none
+    name: "Claude Haiku 5.5, no thinking"
+    provider: anthropic
+    api_key: ${ANTHROPIC_API_KEY}
+    model: claude-haiku-5-5
+    thinking: {type: disabled}
+
+  # A self-hosted model with an OpenAI-compatible API (vLLM, TGI, Ollama). Remove the comment signs, and
+  # set model and api_base to those of your server. Keep the api_key line: without it, the sweep keeps the
+  # api_key of integrations.yml, which is the OpenAI key. For a server that takes no key, set
+  # SELF_HOSTED_API_KEY in .env to any text.
+  # - id: c05_self_hosted
+  #   name: "my-finetuned-model, self-hosted, temperature 0"
+  #   provider: self-hosted
+  #   api_key: ${SELF_HOSTED_API_KEY}
+  #   model: my-finetuned-model
+  #   api_base: http://localhost:8000/v1
+  #   temperature: 0
