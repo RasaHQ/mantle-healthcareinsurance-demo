@@ -596,4 +596,15 @@ restart. Unset `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` before `make up`,
 | `eval/`                            | Suite runner, grounding judge, probe, scripted checks, prompt export, the path list (`coverage.py`) and the status writer (`status.py`) |
 | `scripts/leak_scan.py`             | The repository check                                                                                                                    |
 | `requirements.txt`, `.env.example` | The pinned Rasa Pro version, and the environment variables to copy into `.env`                                                          |
+| `LICENSE`                          | The Apache License 2.0                                                                                                                  |
 | `Makefile`                         | The shortcuts above                                                                                                                     |
+
+## License
+
+Copyright 2026 Rasa Technologies GmbH
+
+The code in this repository is licensed under the [Apache License 2.0](LICENSE).
+
+This license does not cover Rasa Pro. Rasa Pro is commercial software that is not part of this
+repository. `pip` installs it as a dependency, and you need your own Rasa Pro license key to run it.
+See the [Rasa developer terms](https://rasa.com/developer-terms).
