@@ -22,6 +22,7 @@ import glob
 import io
 import json
 import os
+import re
 import shutil
 import signal
 import socket
@@ -31,6 +32,7 @@ import tarfile
 import tempfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -67,9 +69,12 @@ META_KEYS = {'id', 'name', 'cost_hint'}
 # Model settings cleared from the entry unless a configuration sets them, so a setting left in
 # integrations.yml (say temperature: 0) does not leak into configurations that don't ask for it.
 DEFAULT_RESET_KEYS = ['reasoning_effort', 'thinking', 'output_config', 'temperature', 'top_p', 'service_tier', 'max_tokens']
-# How the entry reaches its provider; set when a configuration gives them, never removed, so
-# configurations that switch provider (say to anthropic) don't strip them from the others.
+# How the entry reaches its provider. A configuration on the project's provider keeps those of integrations.yml.
+# One that changes the provider keeps only the ones it gives, so no key goes to the server of another provider.
 CONNECTION_KEYS = {'provider', 'api_key', 'api_base', 'api_version', 'deployment'}
+# rasa-pro 3.23.0 takes any value of these for a gateway, and then asks Anthropic for no prompt caching.
+ANTHROPIC_ADDRESS_VARS = ('ANTHROPIC_BASE_URL', 'ANTHROPIC_API_BASE')
+ANTHROPIC_HOST = 'api.anthropic.com'
 PUBLISH_SKILL = '/mantle-eval-sweep-publish'
 # evaluate_agent refuses a call with more scenarios than this: rasa-pro's MAX_SCENARIOS_PER_BATCH
 # (rasa.builder.copilot.mcp_server.constants, 50 in 3.22 and 3.23). Not imported: that import loads
@@ -82,7 +87,11 @@ def log(msg):
 
 
 def load_env():
-    """Process environment, with the project's .env on top (it names the Langfuse the agent reports to)."""
+    """Process environment, with the project's .env on top (it names the Langfuse the agent reports to).
+
+    An Anthropic address variable with the normal address becomes empty, so that Claude models use the prompt
+    cache. Empty and not removed: rasa loads .env again and sets a variable that is missing. A gateway stays.
+    """
     env = dict(os.environ)
     path = PROJECT / '.env'
     if path.exists():
@@ -91,6 +100,10 @@ def load_env():
             if line and not line.startswith('#') and '=' in line:
                 k, v = line.split('=', 1)
                 env[k.strip()] = v.strip().strip('"').strip("'")
+    for name in ANTHROPIC_ADDRESS_VARS:
+        if urllib.parse.urlsplit(env.get(name, '')).hostname == ANTHROPIC_HOST:
+            env[name] = ''
+            log(f'{name} is the normal Anthropic address: emptied for the sweep, so that Claude models use the prompt cache')
     return env
 
 
@@ -191,11 +204,15 @@ def configured_entry(data, cfg, managed_keys):
 
     Managed keys (any key a configuration sets, plus the reset keys) are removed when this
     configuration leaves them out, so each one runs with exactly the settings it lists on top
-    of the entry's other keys. Connection keys (provider, api_key and the like) are only ever set.
+    of the entry's other keys. Connection keys (provider, api_key and the like) stay, except when
+    this configuration changes the provider: then the ones it leaves out are removed.
     """
     group = next(g for g in data['model_groups'] if g['id'] == model_group_id())
     entry = group['models'][0]
     settings = model_settings(cfg)
+    if settings.get('provider', entry.get('provider')) != entry.get('provider'):
+        for key in CONNECTION_KEYS - settings.keys():
+            entry.pop(key, None)
     for key in managed_keys:
         if key in settings:
             entry[key] = settings[key]
@@ -251,8 +268,11 @@ def effective_models(models, original_integrations):
 
 
 def shown(entry):
-    """A model entry as text, without secrets."""
-    return ', '.join(f'{k}: {v}' for k, v in entry.items() if 'key' not in k.lower() and 'secret' not in k.lower())
+    """A model entry as text, without secrets: of a key, only the name of its ${NAME} reference."""
+    def text(k, v):
+        secret = 'key' in k.lower() or 'secret' in k.lower()
+        return '(hidden)' if secret and not re.fullmatch(r'\$\{\w+\}', str(v)) else v
+    return ', '.join(f'{k}: {text(k, v)}' for k, v in entry.items())
 
 
 # -- the agent server -----------------------------------------------------------

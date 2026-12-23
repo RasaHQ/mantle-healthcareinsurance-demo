@@ -40,7 +40,8 @@ models:
 
 # One entry per configuration. Each key except id, name and cost_hint goes onto the first model
 # of the assistant_llm group in integrations.yml. A configuration on another provider than the
-# project's gives its own provider and api_key. Keep keys in .env and refer to them as ${NAME}.
+# project's gives its own provider and api_key: it does not get the api_key, api_base, api_version or
+# deployment of integrations.yml. Keep keys in .env and refer to them as ${NAME}.
 configs:
   # The committed setup of integrations.yml, as the baseline.
   - {id: c01_luna_none, name: "gpt-6-luna, no reasoning, temperature 0", model: gpt-6-luna, reasoning_effort: none, temperature: 0}
@@ -64,13 +65,13 @@ configs:
     thinking: {type: disabled}
 
   # A self-hosted model with an OpenAI-compatible API (vLLM, TGI, Ollama). Remove the comment signs, and
-  # set model and api_base to those of your server. Keep the api_key line: without it, the sweep keeps the
-  # api_key of integrations.yml, which is the OpenAI key. For a server that takes no key, set
-  # SELF_HOSTED_API_KEY in .env to any text.
+  # set model and api_base to those of your server. For a server that takes a key, also remove the comment
+  # sign of the api_key line and set SELF_HOSTED_API_KEY in .env. Keep provider: self-hosted: with
+  # provider: openai, your server receives the OpenAI key.
   # - id: c05_self_hosted
   #   name: "my-finetuned-model, self-hosted, temperature 0"
   #   provider: self-hosted
-  #   api_key: ${SELF_HOSTED_API_KEY}
+  #   # api_key: ${SELF_HOSTED_API_KEY}
   #   model: my-finetuned-model
   #   api_base: http://localhost:8000/v1
   #   temperature: 0
