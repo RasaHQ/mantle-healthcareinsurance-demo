@@ -36,6 +36,9 @@ Stop and say what is missing if a check fails:
    conversation from rasa's token store (`/conversations/<id>/engine_tokens`, which it turns on with
    `RASA_FEATURE_FLAG_SIM_EVAL_EXTENDED` for its own server), because rasa-pro 3.23 traces do not split
    the cached tokens out of the prompt. A row with `token_source: langfuse` had no figures in the store.
+   For Claude models, `ANTHROPIC_BASE_URL` and `ANTHROPIC_API_BASE` may be set to the normal Anthropic
+   address: the sweep empties them for its own processes, because rasa-pro 3.23.0 asks for no prompt
+   cache when one of them has a value. The address of a gateway stays, and rasa-pro then asks for no cache.
 4. `integrations.yml` sends traces to Langfuse. The committed file has no `tracing:` block. Add this
    block for the sweep, and do not commit it:
 
@@ -59,7 +62,10 @@ Copy `SKILL_DIR/sweep.example.yml` to `eval/sweep/sweep.yml`, or to a folder out
 (then pass `--config <path>` to every command). Change it with the person:
 
 - `configs`: one entry per configuration. The first entry is the committed setup of
-  `integrations.yml`. Use only keys that Mantle's model entry accepts for that provider.
+  `integrations.yml`. Use only keys that Mantle's model entry accepts for that provider. A configuration
+  that changes `provider` does not get the `api_key`, `api_base`, `api_version` or `deployment` of
+  `integrations.yml`: give the ones it needs. For your own server, use `provider: self-hosted`. With
+  `provider: openai` and an `api_base`, that server receives the OpenAI key, also without `api_key`.
 - `port`: a free port. Left out, the sweep uses 5005.
 - `models`: keep the simulator and the eval judge equal to `eval/conftest.yml`, unless the person
   asks for other models. Leave out `completion_judge`: this project's rasa-pro (3.23.0) has no completion
@@ -75,7 +81,8 @@ PY SKILL_DIR/scripts/sweep.py --project . --dry-run
 ```
 
 Add `--only <ids>` when the person named configurations. Show the plan: the model entry of each
-configuration, the number of runs and the time estimate. Get a yes before the real run. Each
+configuration, the number of runs and the time estimate. The model entry shows the name of the key
+variable, never its value: check that each key goes to the right server. Get a yes before the real run. Each
 configuration trains a build if needed and calls the LLM providers, which costs money.
 
 ## 4. Run
