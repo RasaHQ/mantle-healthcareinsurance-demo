@@ -568,6 +568,11 @@ To compare a baseline with a fine-tuned model:
 3. Run `make eval RUNS=3` again.
 4. Compare the two `summary.json` files and the two `grounding/REPORT.md` files.
 
+To compare several models in one run, use the repo skill `mantle-eval-sweep` in Claude Code. Its
+settings file `.claude/skills/mantle-eval-sweep/sweep.example.yml` has entries for OpenAI, Claude and
+self-hosted models. The skill `mantle-eval-sweep-publish` then makes a dashboard from the output of
+the sweep.
+
 **Model calls as data.** `python -m eval.export_model_calls --ids-from eval/results/<stamp>/*/run_*.txt --jsonl calls.jsonl`
 writes every model call of the suite's conversations as one JSON line: the prompt messages, the
 tools offered and the response. The server keeps these calls in memory, so pull them before a
